@@ -1,6 +1,15 @@
 {
   "publications": [
     {
+      "title": "ODEAction: From Predicting Chunks to Evolving Actions",
+      "authors": "Qishen Wang, Pengxiang Ding, Shifeng Bao, Mingyang Sun, Hengtao Li, Yi Gao, Baohua Yin, **Yang Liu**, Jiajun Fu, Jiacheng Liu, Changjing He, Peiyang Li, Runze Suo, Yan Wang, Xiaobo Wang, Yonghao Dang, Cheng Chi",
+      "venue": "arXiv",
+      "year": "2026",
+      "links": {
+        "arxiv": "https://arxiv.org/pdf/2611.09672"
+      }
+    },
+    {
       "title": "HuGe: Scaling Humanoid Generalist Vision-Language-Action Models with Egocentric Experience ",
       "authors": "**Yang Liu***, Jiacheng Liu*, Hengtao Li*, Yuheng Huang, Zijian Yang, Ji Dai, Maoxin Wang, Yi Gao, Qishen Wang, Baohua Yin, Peiyang Li, Shuanghao Bai, Mingyang Sun, Pengxiang Ding, Jianqin Yin, Lixin Yang, Donglin Wang",
       "venue": "arXiv",
@@ -19,7 +28,7 @@
       "note": "Oral",
       "links": {
         "homepage": "https://yliu-cs.github.io/MMaDA-VLA",
-        "arxiv": "https://arxiv.org/abs/2603.25406",
+        "doi": "https://doi.org/10.1145/3767308.3836069",
         "code": "https://github.com/yliu-cs/MMaDA-VLA",
         "bibtex": "https://dblp.org/rec/journals/corr/abs-2603-25406.html?view=bibtex"
       }
