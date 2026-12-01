@@ -1,5 +1,6 @@
 ## News
 
+- **[2026.12]** One paper (Humanoid WAM) got accepted by **AAAI 2027**
 - **[2026.11]** One paper ([ODEAction](https://arxiv.org/abs/2611.09672)) released on arXiv
 - **[2026.10]** One paper ([HuGe](https://yliu-cs.github.io/HuGe)) released on arXiv
 - **[2026.07]** One paper ([MMaDA-VLA](https://yliu-cs.github.io/MMaDA-VLA)) got accepted by **ACM MM 2026 (Oral)**

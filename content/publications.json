@@ -1,6 +1,14 @@
 {
   "publications": [
     {
+      "title": "Humanoid WAM: Scaling World Action Models via Embodiment-Aware Action Reconstruction",
+      "authors": "Jiacheng Liu, Hengtao Li, **Yang Liu**, Zijian Yang, Shuanghao Bai, Baohua Yin, Mingyang Sun, Peiyang Li, ji dai, Maoxin wang, Qiyu Chen, Qishen Wang, Yi Gao, Chengyao Tang, Pengxiang Ding, Jianqin Yin, Yonghao Dang, Lixin Yang",
+      "venue": "AAAI",
+      "year": "2027",
+      "links": {
+      }
+    },
+    {
       "title": "ODEAction: From Predicting Chunks to Evolving Actions",
       "authors": "Qishen Wang, Pengxiang Ding, Shifeng Bao, Mingyang Sun, Hengtao Li, Yi Gao, Baohua Yin, **Yang Liu**, Jiajun Fu, Jiacheng Liu, Changjing He, Peiyang Li, Runze Suo, Yan Wang, Xiaobo Wang, Yonghao Dang, Cheng Chi",
       "venue": "arXiv",
