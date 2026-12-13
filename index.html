@@ -34,57 +34,56 @@
     <p hidden><span></span> <a href="">Retry</a></p>
   </div>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <filter id="news-meniscus" x="-30%" y="-100%" width="160%" height="300%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.6"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+    </filter>
     <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 8 6a1.7 1.7 0 0 0 2 0l8-6"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="scholar" viewBox="0 0 24 24"><path d="M2 9 12 4l10 5-10 5zM6 11v5c3 3 9 3 12 0v-5m4-2v7"/></symbol>
     <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7A11.6 11.6 0 0 0 8.3 23.3c.6.1.8-.2.8-.6v-2.2c-3.2.7-3.9-1.3-3.9-1.3-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1a2.5 2.5 0 0 1 .7-1.5c-2.6-.3-5.3-1.3-5.3-5.8 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11.5 11.5 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3c0 .4.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/></symbol>
-    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 1 1 10 3.3 8 8 0 0 0 20.7 14Z"/></symbol>
-    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
-    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
     <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol>
     <symbol id="paper" viewBox="0 0 24 24"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9zM13 3v6h6M9 13h6m-6 4h4"/></symbol>
     <symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5M18 7l5 5-5 5M14 4l-4 16"/></symbol>
     <symbol id="data" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
     <symbol id="quote" viewBox="0 0 24 24"><path d="M4 14h6V6H3v8c0 3 1 4 4 5m8-5h6V6h-7v8c0 3 1 4 4 5"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="fold" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
     <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="wechat" viewBox="0 0 24 24">
+      <path d="M14.8 8.4C14.1 5.3 11.1 3 7.9 3 4 3 1 5.8 1 9.2c0 2.1 1.2 4 3.2 5.2l-.7 3.2 3.1-1.9 1.8.2"/>
+      <path d="M22.9 14.3c0-3.1-3.1-5.6-6.9-5.6s-6.9 2.5-6.9 5.6 3.1 5.6 6.9 5.6l1.8-.2 2.9 1.6-.6-2.6c1.7-1 2.8-2.6 2.8-4.4Z"/>
+      <path d="M5.1 7.9h.1m4.9 0h.1m3.4 5.2h.1m4.4 0h.1" stroke-width="2.1"/>
+    </symbol>
+    <symbol id="scan" viewBox="0 0 24 24">
+      <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4m-7 4h3m4 0h.1M21 13v1"/>
+    </symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C13.7 9 15 10.3 24 12c-9 1.7-10.3 3-12 12C10.3 15 9 13.7 0 12 9 10.3 10.3 9 12 0Z"/></symbol>
     <symbol id="announce" viewBox="0 0 24 24"><path d="M3 10v5h4l12 4V5L7 10H3Zm4 5 2 6h3l-2-5M7 10v5m15-5v4"/></symbol>
-    <!-- The pen strokes continue into the page rules. -->
-    <symbol id="turn" viewBox="0 0 340 166" preserveAspectRatio="none">
-      <g fill="none" stroke="currentColor" stroke-width=".85">
-        <path d="M31 56C-9 153 157 202 235 84S291 21 340 21" opacity=".48"/>
-        <path d="M13 78C11 174 206 185 255 86C283 27 229 52 251 62S284 21 340 21" opacity=".65"/>
-      </g>
-      <path fill="currentColor" d="M145 154C281 130 223 14 340 21C226 17 284 132 145 154Z"/>
-      <use href="#star" x="240" y="49" width="10" height="10"/>
-      <use href="#star" x="15" y="96" width="13" height="13"/>
-    </symbol>
-    <symbol id="sweep" viewBox="0 0 340 124" preserveAspectRatio="none">
-      <g fill="none" stroke="currentColor" stroke-linecap="round">
-        <path d="M1 62C-2 103 134 132 215 95S285 66 340 66" stroke-width=".8" opacity=".62"/>
-        <path d="M14 80C74 137 226 99 253 65C276 37 217 59 246 69C264 76 312 66 340 66" stroke-width=".8" opacity=".52"/>
-        <path d="M9 45C5 102 115 144 242 81Q277 64 340 66" stroke-width=".6" opacity=".4"/>
-      </g>
-      <path d="M90 119C199 111 211 61 340 66C213 63 192 116 90 119Z" fill="currentColor"/>
-      <use href="#star" x="10" y="71" width="9" height="9"/>
-      <use href="#star" x="233" y="58" width="11" height="11"/>
-    </symbol>
   </svg>
   <header hidden>
     <div class="wrap bar">
       <a class="mark" href="#top"><img alt="" width="164" height="46"></a>
       <nav id="navigation">
         <span class="indicator" aria-hidden="true"></span>
+        <span class="ink-spark" aria-hidden="true"></span>
       </nav>
-      <button class="tool theme" type="button" hidden>
-        <svg class="icon" aria-hidden="true"><use href="#moon"/></svg>
-        <svg class="icon" aria-hidden="true"><use href="#sun"/></svg>
+      <button class="theme" type="button" hidden>
+        <span class="pixel-track" aria-hidden="true">
+          <svg class="pixel-orbit" viewBox="0 0 56 28" fill="currentColor">
+            <path d="M3 19Q17 23 32 10C21 21 9 22 3 19Z"/>
+            <g><use href="#star" x="10" y="7" width="10" height="10"/></g>
+            <use href="#star" x="20" y="4" width="5" height="5"/>
+          </svg>
+          <span class="pixel-thumb">
+            <svg width="19" height="19" viewBox="0 0 17 17" fill="currentColor"><path/></svg>
+          </span>
+        </span>
       </button>
       <button class="tool menu" type="button" aria-controls="navigation" aria-expanded="false" hidden>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18"/><path d="M3 16h18"/></svg>
       </button>
     </div>
     <div class="track" aria-hidden="true"><span class="progress"></span></div>
@@ -98,7 +97,11 @@
         <svg class="orbit" viewBox="0 0 152 152" aria-hidden="true">
           <path pathLength="1" d="M10 113C-16 68 19-6 81-4C123-3 157 33 156 72"/>
           <path pathLength="1" d="M149 49C173 112 111 177 48 151Q33 144 26 135"/>
-          <path pathLength="1" d="M7 94C-54 170 63 137 130 90C176 58 202 14 141 32"/>
+          <path id="trajectory" pathLength="1" d="M7 94C-54 170 63 137 130 90C176 58 202 14 141 32"/>
+          <g class="comet">
+            <use href="#trajectory" stroke-width="2"/>
+            <use href="#trajectory" stroke-width="5"/>
+          </g>
           <use href="#star" x="155" y="28" width="20" height="20"/>
           <use href="#star" x="168" y="20" width="9" height="9"/>
           <use href="#star" x="-16" y="119" width="15" height="15"/>
@@ -132,7 +135,12 @@
         <div class="heading">
           <h2></h2>
           <button type="button" class="more" aria-expanded="false" aria-controls="updates" hidden>
-            <span></span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+            <span class="more-water" aria-hidden="true">
+              <span class="more-pool"></span>
+              <span class="more-drop"></span>
+            </span>
+            <span class="more-label"><span></span><span></span></span>
+            <svg class="icon" viewBox="0 0 18 18" aria-hidden="true"><path d="m5 7 4 4 4-4"/></svg>
           </button>
         </div>
         <ul id="updates"></ul>
@@ -146,12 +154,13 @@
             <button type="button" aria-pressed="false" data-filter="first" data-label="first"></button>
             <button type="button" class="tool find" aria-controls="lookup" aria-expanded="false">
               <svg class="icon" aria-hidden="true"><use href="#search"/></svg>
-              <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="#fold"/></svg>
             </button>
             <span class="indicator" aria-hidden="true"></span>
           </div>
         </div>
         <div id="lookup" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#search"/></svg>
           <input type="search" name="q" autocomplete="off" spellcheck="false">
         </div>
         <div class="result" role="status"></div>
@@ -179,9 +188,59 @@
     <a href="#top"><span data-label="back"></span><svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
   </footer>
 
+  <dialog class="wechat-dialog" id="wechat-code">
+    <button type="button" autofocus>
+      <svg viewBox="0 0 49 49" aria-hidden="true">
+        <rect width="49" height="49" fill="white"/>
+        <g transform="translate(4 4)" fill="#122846">
+          <path class="modules" stroke="#122846" stroke-width=".2" stroke-linejoin="round"/>
+          <g id="finder">
+            <rect width="7" height="7" rx=".86"/>
+            <rect x="1" y="1" width="5" height="5" rx=".48" fill="white"/>
+            <rect x="2" y="2" width="3" height="3" rx=".36"/>
+          </g>
+          <use href="#finder" x="34"/>
+          <use href="#finder" y="34"/>
+        </g>
+        <g transform="translate(24.5 24.5)">
+          <rect x="-3.9" y="-3.9" width="7.8" height="7.8" rx="1.9" fill="#174e9c"/>
+          <ellipse rx="3" ry="1.12" fill="none" stroke="#bbdeff" stroke-width=".18" transform="rotate(-24)"/>
+          <use href="#star" x="-2.35" y="-2.55" width="4.45" height="4.45" color="white"/>
+          <use href="#star" x="1.25" y="1" width="1.65" height="1.65" color="#ffcd68"/>
+        </g>
+      </svg>
+    </button>
+  </dialog>
+
   <template id="marginalia">
     <span class="sketch" aria-hidden="true">
-      <svg class="thread"><use href="#turn"/><use href="#sweep"/></svg>
+      <span class="grain-curtain" hidden>
+        <svg viewBox="0 0 1000 1000" fill="none" stroke="currentColor" stroke-linecap="round">
+          <path stroke-width="5" opacity=".43"/>
+          <path stroke-width="8" opacity=".76"/>
+          <path stroke-width="8" stroke="var(--gold)" opacity=".85"/>
+        </svg>
+      </span>
+      <!-- The pen strokes continue into the page rules. -->
+      <svg class="thread turn" viewBox="0 0 340 166" preserveAspectRatio="none">
+        <g fill="none" stroke="currentColor" stroke-width=".85">
+          <path pathLength="1" d="M31 56C-9 153 157 202 235 84S291 21 340 21" opacity=".48"/>
+          <path pathLength="1" d="M13 78C11 174 206 185 255 86C283 27 229 52 251 62S284 21 340 21" opacity=".65"/>
+        </g>
+        <path fill="currentColor" d="M145 154C281 130 223 14 340 21C226 17 284 132 145 154Z"/>
+        <use href="#star" x="15" y="96" width="13" height="13"/>
+        <use href="#star" x="240" y="49" width="10" height="10"/>
+      </svg>
+      <svg class="thread sweep" viewBox="0 0 340 124" preserveAspectRatio="none">
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path pathLength="1" d="M1 62C-2 103 134 132 215 95S285 66 340 66" stroke-width=".8" opacity=".62"/>
+          <path pathLength="1" d="M14 80C74 137 226 99 253 65C276 37 217 59 246 69C264 76 312 66 340 66" stroke-width=".8" opacity=".52"/>
+          <path pathLength="1" d="M9 45C5 102 115 144 242 81Q277 64 340 66" stroke-width=".6" opacity=".4"/>
+        </g>
+        <path d="M90 119C199 111 211 61 340 66C213 63 192 116 90 119Z" fill="currentColor"/>
+        <use href="#star" x="10" y="71" width="9" height="9"/>
+        <use href="#star" x="233" y="58" width="11" height="11"/>
+      </svg>
       <svg class="glint"><use href="#star"/></svg>
     </span>
   </template>

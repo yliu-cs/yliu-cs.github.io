@@ -14,10 +14,16 @@
     "googleScholar": "https://scholar.google.com/citations?user=orbCoA8AAAAJ",
     "github": "https://github.com/yliu-cs"
   },
+  "wechat": "https://u.wechat.com/EAbDuQf-Mjv5YpqGoG7TtFQ?s=2",
+  "scholarSnapshot": {
+    "user": "orbCoA8AAAAJ",
+    "citations": 401,
+    "checkedAt": "2026-12-13T13:50:12Z"
+  },
   "site": {
     "url": "https://yliu-cs.github.io/",
     "language": "en",
-    "title": "Yang Liu | Ph.D. Student | Westlake University",
+    "title": "Yang Liu | Westlake University",
     "description": "Yang Liu's academic personal homepage. Research interests in Embodied AI, Computer Vision, and Natural Language Processing.",
     "keywords": ["Yang Liu", "Westlake University", "Embodied AI", "Computer Vision", "NLP", "PhD"],
     "copyrightYear": 2026

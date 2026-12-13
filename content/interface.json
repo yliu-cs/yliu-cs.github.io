@@ -23,6 +23,9 @@
     "copy": "Copy email address",
     "copied": "Email copied",
     "selected": "Address selected. Copy it manually.",
+    "wechat": "WeChat",
+    "wechatCode": "WeChat QR code",
+    "closeWechat": "Close WeChat QR code",
     "about": "About me",
     "allNews": "View all ({count})",
     "lessNews": "Show less",
@@ -50,6 +53,16 @@
     "bibtex": { "label": "BibTeX", "icon": "quote" }
   },
   "newsLimit": 5,
+  "citations": {
+    "endpoint": "https://img.shields.io/badge/dynamic/xml.json",
+    "query": "(//table[@id=\"gsc_rsb_st\"]//td[@class=\"gsc_rsb_std\"])[1]",
+    "metric": "Citations",
+    "one": "citation",
+    "other": "citations",
+    "checked": "Checked {date}",
+    "saved": "Cached count from {date}",
+    "refreshSeconds": 120
+  },
   "illustrations": [
     { "image": "assets/img/ink/hangzhou-1", "ink": "azure" },
     { "image": "assets/img/ink/shanghai-1", "ink": "iris" },
