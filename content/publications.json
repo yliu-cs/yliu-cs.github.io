@@ -25,7 +25,8 @@
       "links": {
         "homepage": "https://yliu-cs.github.io/HuGe",
         "arxiv": "https://arxiv.org/abs/2610.34186",
-        "code": "https://github.com/yliu-cs/HuGe"
+        "code": "https://github.com/yliu-cs/HuGe",
+        "bibtex": "https://dblp.org/rec/journals/corr/abs-2610-34186.html?view=bibtex"
       }
     },
     {

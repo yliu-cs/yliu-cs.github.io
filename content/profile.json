@@ -2,8 +2,9 @@
   "name": "Yang Liu",
   "title": "Ph.D. Student",
   "affiliation": "Westlake University",
+  "affiliationUrl": "https://www.westlake.edu.cn",
   "email": "liuyang67@westlake.edu.cn",
-  "avatar": "assets/img/avatar.jpg",
+  "avatar": "assets/img/avatar-transparent.png",
   "researchInterests": {
     "EAI": "Embodied AI",
     "CV": "Computer Vision",
@@ -14,6 +15,7 @@
     "github": "https://github.com/yliu-cs"
   },
   "site": {
+    "url": "https://yliu-cs.github.io/",
     "language": "en",
     "title": "Yang Liu | Ph.D. Student | Westlake University",
     "description": "Yang Liu's academic personal homepage. Research interests in Embodied AI, Computer Vision, and Natural Language Processing.",

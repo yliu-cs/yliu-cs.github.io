@@ -1,0 +1,62 @@
+{
+  "logo": "assets/img/mark.svg",
+  "favicon": "assets/img/favicon.png",
+  "imageSources": {
+    "assets/img/avatar-transparent.png": "assets/img/avatar-transparent-small.webp 208w, assets/img/avatar-transparent.webp 360w"
+  },
+  "navigation": {
+    "about": "About",
+    "news": "News",
+    "publications": "Publications",
+    "experience": "Experience",
+    "awards": "Awards",
+    "services": "Reviewing"
+  },
+  "labels": {
+    "skip": "Skip to content",
+    "sections": "Sections",
+    "back": "Back to top",
+    "openMenu": "Open navigation",
+    "closeMenu": "Close navigation",
+    "light": "Switch to light mode",
+    "dark": "Switch to dark mode",
+    "copy": "Copy email address",
+    "copied": "Email copied",
+    "selected": "Address selected. Copy it manually.",
+    "about": "About me",
+    "allNews": "View all ({count})",
+    "lessNews": "Show less",
+    "publications": "Publications",
+    "filter": "Filter publications",
+    "all": "All",
+    "first": "First author",
+    "search": "Search publications",
+    "closeSearch": "Clear and close search",
+    "searchHint": "Search by title, author, venue or year…",
+    "noResults": "No matching papers. Try another keyword or select All.",
+    "oneResult": "{count} paper",
+    "results": "{count} papers",
+    "contribution": "* Equal contribution",
+    "unavailable": "Could not load {files}."
+  },
+  "links": {
+    "googleScholar": { "label": "Google Scholar", "icon": "scholar" },
+    "github": { "label": "GitHub", "icon": "github" },
+    "homepage": { "label": "Project", "icon": "globe" },
+    "arxiv": { "label": "arXiv", "icon": "paper" },
+    "doi": { "label": "Paper", "icon": "paper" },
+    "code": { "label": "Code", "icon": "code" },
+    "dataset": { "label": "Dataset", "icon": "data" },
+    "bibtex": { "label": "BibTeX", "icon": "quote" }
+  },
+  "newsLimit": 5,
+  "illustrations": [
+    { "image": "assets/img/ink/hangzhou-1", "ink": "azure" },
+    { "image": "assets/img/ink/shanghai-1", "ink": "iris" },
+    { "image": "assets/img/ink/shenzhen", "ink": "peony" },
+    { "image": "assets/img/ink/shanghai-2", "ink": "iris" },
+    { "image": "assets/img/ink/guangzhou", "ink": "lilac" },
+    { "image": "assets/img/ink/rose", "ink": "peony" },
+    { "image": "assets/img/ink/foshan", "ink": "amber" }
+  ]
+}
