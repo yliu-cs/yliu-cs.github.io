@@ -167,13 +167,14 @@ h1, h2, h3, h4 {
   color: var(--ink);
   min-width: 0;
   overflow-wrap: break-word;
-  text-wrap: pretty;
   line-height: 1.25;
 }
 h1, h2 { text-wrap: balance; font-family: var(--serif); line-height: 1.17; letter-spacing: -.018em; }
-h1 { font-size: 1.75rem; font-weight: 600; position: relative; width: fit-content; margin-inline: auto; padding-bottom: .12em; }
+h1 { font-size: 2rem; font-weight: 600; position: relative; width: fit-content; margin-inline: auto; padding-bottom: .12em; }
+.split-letters { display: none; }
 .signature { position: absolute; top: 81%; left: 0; width: 100%; color: var(--sky); fill: currentColor; pointer-events: none; }
 h2 { font-size: 1.72rem; font-weight: 500; font-style: italic; }
+h2 .ampersand { color: var(--accent); }
 h3 { font-size: 1rem; font-weight: 620; letter-spacing: -.01em; }
 strong { color: var(--ink); font-weight: 600; }
 ul { list-style: none; padding: 0; }
@@ -644,14 +645,13 @@ article:has(.sketch) .venue, #experience .heading h3 { color: var(--accent); }
 /* Reading column */
 section + section { margin-top: 1.55rem; }
 .heading { gap: .6rem; flex-wrap: wrap; }
-#about p { margin-top: .55rem; text-wrap: pretty; }
-#about p:not(.opening) { font: 400 1.03125rem/1.48 var(--serif); max-width: 48em; }
+#about p { margin-top: .55rem; }
+#about p:not(.opening) { font: 400 1.03125rem/1.48 var(--serif); }
 #about p:first-of-type { font-size: 1.09375rem; color: var(--ink); }
 #about p:not(.opening) a {
   color: var(--link-ink, color-mix(in srgb, var(--ink) 52%, var(--blue)));
 }
-#about p:has(.interest) { text-wrap: balance; }
-#about .interest, article strong {
+#about .interest, article strong, :is(#updates, #awards) li strong {
   --tint: var(--mark-blue);
   background: linear-gradient(178deg, transparent 55%, var(--tint) 58% 88%, transparent 92%) left / 100% 100% no-repeat;
   -webkit-box-decoration-break: clone;
@@ -659,6 +659,8 @@ section + section { margin-top: 1.55rem; }
 }
 #about .interest:nth-of-type(2) { --tint: var(--mark-teal); }
 #about .interest:nth-of-type(3) { --tint: var(--mark-gold); }
+:is(#updates, #awards) li strong { --entry-ink: var(--blue); background-size: 0% 100%; }
+#awards li strong { --entry-ink: var(--amber); --tint: var(--mark-gold); }
 #about .opening {
   width: fit-content;
   padding: .42rem .8rem .42rem .6rem;
@@ -675,8 +677,8 @@ section + section { margin-top: 1.55rem; }
 }
 .opening > .icon { align-self: flex-start; margin-top: .16rem; color: var(--blue); transform: rotate(-12deg); fill: var(--mark-blue); }
 .opening a { font-weight: 600; }
-/* Wrap between names and multi-part terms whenever the whole item fits. */
-.opening a, #updates strong, article h3 span, article p > span, .history p a {
+/* Wrap between names and short labels whenever the whole item fits. */
+.opening a, #updates strong, article p > span, .history p a {
   display: inline-block;
   max-width: 100%;
 }
@@ -723,7 +725,7 @@ section + section { margin-top: 1.55rem; }
   line-height: 1.46;
 }
 #updates time, #awards time, .history time, .venue time { color: var(--muted); font-size: var(--small); font-weight: 450; }
-:is(#updates, #awards) li > span { position: relative; text-wrap: pretty; }
+:is(#updates, #awards) li > span { position: relative; }
 :is(#updates, #awards) li > span::before,
 :is(#updates, #awards) li:has(+ li:not([hidden])) > span::after {
   content: "";
@@ -823,7 +825,7 @@ article::after {
   opacity: 0;
 }
 article:focus-within::after { opacity: 1; }
-article h3 { font: 600 1.125rem/1.32 var(--serif); text-wrap: balance; }
+article h3 { font: 600 1.125rem/1.32 var(--serif); }
 .venue {
   grid-row: 1 / span 3;
   display: flex;
@@ -841,7 +843,7 @@ article h3 { font: 600 1.125rem/1.32 var(--serif); text-wrap: balance; }
   letter-spacing: normal;
   background: linear-gradient(177deg, transparent 58%, var(--mark-gold) 59% 84%, transparent 85%);
 }
-article p { font-size: var(--label); line-height: 1.46; color: var(--muted); text-wrap: pretty; }
+article p { font-size: var(--label); line-height: 1.46; color: var(--muted); }
 article strong { font-weight: 650; --tint: color-mix(in srgb, var(--accent) 15%, transparent); }
 .resources { display: flex; flex-wrap: wrap; column-gap: 1rem; }
 .resources a { gap: .28rem; font-size: var(--small); font-weight: 550; min-height: 26px; }
@@ -887,7 +889,7 @@ article strong { font-weight: 650; --tint: color-mix(in srgb, var(--accent) 15%,
 }
 .history time { float: right; margin-left: 1rem; }
 .history h4 { margin-bottom: .1rem; font: 600 1.09375rem/1.35 var(--serif); letter-spacing: -.01em; }
-.history p { font-size: var(--label); line-height: 1.46; text-wrap: pretty; }
+.history p { font-size: var(--label); line-height: 1.46; }
 .history p + p { color: var(--muted); }
 #services h3 { margin: .65rem 0 .35rem; }
 #services ul { display: flex; flex-wrap: wrap; column-gap: 1.25rem; row-gap: .1rem; font-size: var(--label); }
@@ -1119,7 +1121,7 @@ footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.1rem 0 
   .identity p { line-height: 1.36; }
   .identity br { display: none; }
   .identity a { display: block; }
-  h1 { font-size: 1.6rem; margin: 0; }
+  h1 { font-size: 1.875rem; margin: 0; }
   h2 { font-size: 1.82rem; }
   nav { gap: 1rem; }
   nav a { font-size: var(--small); }
@@ -1170,7 +1172,7 @@ footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.1rem 0 
 @media (max-width: 31rem) {
   .identity p { font-size: 1.0625rem; }
   .identity a { font-size: var(--label); }
-  .identity h1 { font-size: clamp(1.4rem, 6.48vw, 1.6rem); }
+  .identity h1 { font-size: clamp(1.625rem, 7.5vw, 1.875rem); }
   .contacts a, .wechat { font-size: var(--small); }
   .heading:has(.sketch) { min-height: 4.4rem; padding-right: 5rem; }
   .sketch, #services .sketch { --size: 4.6rem; }
@@ -1256,22 +1258,42 @@ footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.1rem 0 
     transition: transform .36s var(--ease), opacity .18s ease;
   }
   .checkpoint { transition: transform .24s var(--ease), background-color .22s ease, box-shadow .2s ease, opacity .16s ease; }
-  /* Draw the pen marks once. The portrait and the page can be read immediately. */
+  /* Wait for enough of the heading to read before setting its letters. */
+  h2.at-edge { opacity: .22; }
+  :is(#news, #awards) h2 { position: relative; }
+  .split-letters {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  .split-letters + .split-source { opacity: 0; }
+  .split-letters span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 35% 78%;
+    animation: set-letter .47s cubic-bezier(.2,.78,.25,1) backwards;
+  }
+  h2 .split-letters span { animation-duration: .39s; --rise: .22em; --tilt: -3deg; }
+  .split-letters span::before { content: attr(data-letter); }
+  @keyframes set-letter {
+    from { opacity: 0; transform: translateY(var(--rise, .31em)) rotate(var(--tilt, -5deg)); }
+    70% { opacity: 1; }
+  }
   .orbit > path { stroke-dasharray: 1; animation: draw .68s var(--ease) backwards; }
   #trajectory { animation-delay: .1s; }
-  .orbit > use, .signature use { transform-box: fill-box; transform-origin: center; animation: gleam .25s .4s var(--ease) backwards; }
-  .signature path { transform-origin: left; animation: sign .46s .16s var(--ease) backwards; }
-  .signature use { animation-delay: .49s; }
+  .orbit > use, .signing .signature use { transform-box: fill-box; transform-origin: center; animation: gleam .25s .4s var(--ease) backwards; }
+  .signing .signature path { animation: flourish .4s .28s cubic-bezier(.34,.04,.2,1) backwards; }
+  .signing .signature use { animation-delay: .58s; }
+  .signing .signature use:last-child { animation-delay: .65s; }
   .comet use { animation: passage 1.08s .26s cubic-bezier(.32,.26,.2,1); }
   @keyframes passage {
     0% { stroke-dashoffset: var(--start); opacity: 0; }
     16%, 72% { opacity: 1; }
     100% { stroke-dashoffset: var(--end); opacity: 0; }
   }
-  #about .interest { animation: annotate .46s .32s var(--ease) backwards; }
-  #about .interest:nth-of-type(2) { animation-delay: .47s; }
-  #about .interest:nth-of-type(3) { animation-delay: .62s; }
-  @keyframes annotate { from { background-size: 0% 100%; } }
   /* Draw from the margin into the rule, then light its terminal star. */
   .sketch.observed:not(:has(.drawing)) :is(.thread, .glint) { visibility: hidden; }
   .thread.drawing g path { stroke-dasharray: 1; animation: draw .76s cubic-bezier(.36,0,.18,1) backwards; }
@@ -1334,17 +1356,20 @@ footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.1rem 0 
       color-mix(in srgb, var(--sky) 50%, var(--wash)) 55%, var(--lilac));
   }
   .more .icon { transition: transform .38s var(--ease); }
-  .more-label span { transition: transform .28s var(--ease), opacity .16s ease; }
+  .more-label span { transition: transform .24s var(--ease), opacity .14s ease; }
   #updates .extra {
-    transition: opacity .18s ease calc(var(--step) * 25ms), transform .27s var(--ease) calc(var(--step) * 25ms);
+    transition: opacity .18s ease calc(var(--step) * 24ms), transform .25s var(--ease) calc(var(--step) * 24ms);
   }
   #updates.revealing .extra[inert] { opacity: 0; transform: translateY(-4px); transition-delay: 0s; }
   @starting-style {
-    #updates .extra { opacity: 0; transform: translateY(-6px); }
+    #updates .extra { opacity: .25; transform: translateY(-4px); }
   }
   button:active { transform: scale(.96); }
   .mark { transition: opacity .16s ease; }
-  a, time { transition: color .16s ease, background-size .24s var(--ease); }
+  a, time, #services li strong { transition: color .16s ease, background-size .24s var(--ease); }
+  :is(#updates, #awards) li strong { transition: background-size .28s var(--ease); }
+  :is(#updates, #awards) li:focus-within strong { background-size: 100% 100%; }
+  #services li:focus-within strong { color: var(--accent); }
   :is(.identity, .contacts, .resources, #services li) a::before, .wechat::before {
     transition: opacity .15s ease, transform .22s var(--ease);
   }
@@ -1381,13 +1406,15 @@ footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.1rem 0 
   .find[aria-expanded="true"] .icon:first-child { transform: rotate(45deg) scale(.55); }
   .find[aria-expanded="true"] .icon:last-child { transform: none; }
   #lookup:not([hidden])::after { animation: sign .36s var(--ease); }
-  #lookup:not([hidden]), .feedback:not(:empty), .count {
-    animation: enter .18s var(--ease);
+  #lookup:not([hidden]), .feedback:not(:empty) { animation: text-in .18s var(--ease); }
+  .count { --text-offset: translateX(-4px); animation: text-in .18s var(--ease); }
+  @keyframes text-in {
+    from { opacity: .38; transform: var(--text-offset, translateY(3px)); }
   }
   @media (max-width: 46rem) {
-    .bar:has(.menu[aria-expanded="true"]) nav a { animation: enter .2s var(--ease) var(--delay, 0s) backwards; }
-    nav a:nth-of-type(n+3) { --delay: .04s; }
-    nav a:nth-of-type(n+5) { --delay: .08s; }
+    .bar:has(.menu[aria-expanded="true"]) nav a span { animation: text-in .2s var(--ease) var(--delay, 0s) backwards; }
+    nav a:nth-of-type(n+3) { --delay: .03s; }
+    nav a:nth-of-type(n+5) { --delay: .06s; }
   }
   /* Fill each connector as the corresponding record reaches reading height. */
   @supports (animation-timeline: view()) {
@@ -1425,6 +1452,8 @@ footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.1rem 0 
     .resources a:is(:hover, :focus-visible)::after { opacity: 1; transform: none; }
     .contacts a:hover > .icon, .wechat:hover > .icon:first-child { transform: translateY(-2px) rotate(-7deg); }
     :is(#updates, #awards) li:hover > span::before { scale: 1.28; }
+    :is(#updates, #awards) li:hover strong { background-size: 100% 100%; }
+    #services li:hover strong { color: var(--accent); }
   }
 }
 @media (forced-colors: active) {

@@ -94,8 +94,8 @@ function renderProfile(profile, ui) {
     if (ui.imageSources?.[avatar]) $('.avatar').srcset = ui.imageSources[avatar];
     $('.avatar').src = avatar;
   } else $('.portrait').hidden = true;
-  $('h1').prepend(name);
-  $('.identity p').append(title || '', element('br'), link(affiliation || '', affiliationUrl));
+  $('h1').prepend(element('span', name, 'split-source'));
+  $('.identity p').append(element('span', title, 'role'), element('br'), link(affiliation || '', affiliationUrl));
   $('.email').hidden = !email;
   if (email) {
     $('.email a').href = 'mailto:' + email;
@@ -251,10 +251,7 @@ function renderPapers(publications, name, definitions) {
     const venue = element('div', paper.venue, 'venue');
     venue.append(' ', element('time', paper.year));
     if (paper.note) venue.append(' ', element('em', paper.note));
-    // Keep hyphenated terms intact without changing the searchable title.
-    const title = element('h3');
-    const parts = paper.title.trim().split(/(\S+-\S+)/);
-    parts.forEach((part, i) => title.append(i % 2 ? element('span', part) : part));
+    const title = element('h3', paper.title.trim());
     const authors = element('p');
     // Keep each name, contribution mark and following comma on the same line.
     const names = paper.authors.split(/,\s+/);
@@ -984,12 +981,216 @@ function enableBackToTop(label, reduceMotion) {
   reduceMotion.addEventListener('change', interrupt);
 }
 
+// Keep the source selectable and position the temporary glyphs at the font's
+// actual advances. In particular the italic headings and "Ya" need kerning.
+function splitText(source, delay) {
+  const text = source.firstChild;
+  const heading = source.parentElement;
+  const name = heading.matches('h1');
+  if (!text || source.getClientRects().length !== 1) return;
+  const layer = element('span', null, 'split-letters');
+  layer.setAttribute('aria-hidden', 'true');
+  const letters = [];
+  let beat = 0;
+  for (const { segment, index } of new Intl.Segmenter().segment(text.data)) {
+    if (!segment.trim()) {
+      beat += .65; // a short pause between given name and surname
+      continue;
+    }
+    const range = new Range();
+    range.setStart(text, index);
+    range.setEnd(text, index + segment.length);
+    const letter = element('span');
+    letter.dataset.letter = segment;
+    layer.append(letter);
+    letters.push({ letter, range, beat });
+    beat++;
+  }
+  if (!letters.length) return;
+  const step = Math.min(name ? 43 : 32, 330 / beat);
+  for (const item of letters) item.letter.style.animationDelay = delay + step * item.beat + 'ms';
+
+  // Reposition only if the web font replaces the fallback during the entrance.
+  function align() {
+    if (source.getClientRects().length !== 1) return finish();
+    const left = heading.getBoundingClientRect().left;
+    const positions = letters.map(({ range }) => range.getBoundingClientRect().left - left);
+    letters.forEach(({ letter }, i) => { letter.style.translate = positions[i] + 'px'; });
+  }
+  const layout = new ResizeObserver(align);
+  function finish() {
+    layout.disconnect();
+    layer.remove();
+  }
+  layer.lastElementChild.addEventListener('animationend', finish);
+  layer.lastElementChild.addEventListener('animationcancel', finish);
+  align();
+  source.before(layer);
+  layout.observe(heading);
+}
+
+function textEntrances(reduceMotion) {
+  const pending = new Map();
+  const active = new Set();
+  const ease = 'cubic-bezier(.2,.76,.28,1)';
+  const lift = { opacity: .72, transform: 'translateY(3px)' };
+  const focus = { opacity: .66, filter: 'blur(.085em)' };
+  const underline = { backgroundSize: '0% 100%' };
+
+  // Leave the resting colours and metrics to the stylesheet, including hover,
+  // search and dark mode. Keep a handle only while an entrance is in progress.
+  function play(node, frames, duration, delay, easing = ease) {
+    if (!node) return;
+    const move = node.animate(Array.isArray(frames) ? frames : [frames, {}], {
+      duration, delay, fill: 'backwards', easing
+    });
+    active.add(move);
+    move.onfinish = move.oncancel = () => active.delete(move);
+  }
+  function finish(container) {
+    for (const move of active) {
+      if (!container || container.contains(move.effect.target)) move.cancel();
+    }
+  }
+
+  function reveal(node, delay) {
+    const find = selector => node.querySelector(selector);
+    if (node.matches('.identity')) {
+      node.classList.add('signing');
+      if (Intl.Segmenter) splitText(find('.split-source'), 0);
+      play(find('.role'), focus, 420, 115);
+      play(find('a'), { opacity: .68 }, 340, 190);
+    } else if (node.matches('h2')) {
+      node.classList.remove('at-edge');
+      const label = find('.split-source');
+      if (label) return splitText(label, delay);
+      const ink = { opacity: .26, filter: 'blur(.16em)', color: 'var(--accent)' };
+      [...node.children].forEach((word, i) => play(word, ink, 465, delay + Math.min(i, 3) * 55));
+    } else if (node.matches('#about p')) {
+      const terms = node.querySelectorAll('.interest');
+      if (!terms.length) return play(node, { opacity: .82, transform: 'translateY(2px)' }, 350, delay);
+      // The three coloured annotations follow the text, even across a line break.
+      terms.forEach((term, i) => play(term, { ...underline, opacity: .73 }, 470, delay + 80 * i));
+    } else if (node.matches('#updates li, #awards li')) {
+      // Run a short brush stroke through the key phrase, leaving the rule still.
+      // Extra rows already have their own movement when the news expands.
+      if (!node.classList.contains('extra')) {
+        play(find('time'), { opacity: .7, transform: 'translateX(-3px)' }, 310, delay);
+        play(find('span'), { opacity: .77 }, 340, delay + 30);
+      }
+      const key = find('strong');
+      if (key) {
+        play(key, [
+          { ...underline, backgroundPosition: '0% 50%', easing: 'ease-out' },
+          { backgroundSize: '100% 100%', backgroundPosition: '0% 50%', color: 'var(--entry-ink)', offset: .44 },
+          { backgroundSize: '100% 100%', backgroundPosition: '100% 50%', offset: .57, easing: 'ease-in-out' },
+          { ...underline, backgroundPosition: '100% 50%' }
+        ], 510, delay + 45, 'linear');
+      } else {
+        play(find('a'), { backgroundSize: '0% .37em' }, 380, delay + 45);
+      }
+    } else if (node.matches('article')) {
+      // Filters and live search own the paper layout during interaction.
+      const title = find('h3');
+      if (title.getAnimations().length || $('#lookup input').value.trim()) return;
+      play(find('.venue'), { opacity: .68, color: 'var(--accent)' }, 300, delay);
+      play(title, lift, 375, delay + 32);
+      play(find('p strong'), underline, 435, delay + 94);
+    } else if (node.matches('.history li')) {
+      play(find('h4'), lift, 360, delay);
+      play(find('p'), { opacity: .72, color: 'var(--blue)' }, 350, delay + 50);
+    } else if (node.matches('#services li')) {
+      play(find('strong'), [{ opacity: .7 }, { color: 'var(--accent)', offset: .4 }, {}], 365, delay);
+    } else if (node.matches('footer > span')) {
+      play(node, lift, 350, delay);
+    } else {
+      play(node, focus, 365, delay);
+    }
+  }
+
+  // Schedule in the same frame as the margin art. Batch geometry reads first.
+  function update(headerBottom, travel) {
+    if (!pending.size) return;
+    const bottom = innerHeight;
+    const clipped = [];
+    function visible(node) {
+      const box = node.getBoundingClientRect();
+      // During an anchor jump, animate only content in the landing viewport.
+      if (box.bottom <= headerBottom + travel || box.top >= bottom + travel) return false;
+      const height = Math.min(box.bottom, bottom) - Math.max(box.top, headerBottom);
+      if (height <= 0) return false;
+      if (node.matches('h2') && height < Math.min(22, box.height * .65)) {
+        clipped.push(node);
+        return false;
+      }
+      return true;
+    }
+    const batches = [];
+    for (const [section, group] of pending) {
+      if (!visible(section)) continue;
+      const batch = [...group.entries].filter(visible);
+      if (!batch.length) continue;
+      for (const entry of batch) group.entries.delete(entry);
+      if (!group.entries.size) pending.delete(section);
+      batches.push({ group, batch });
+    }
+    for (const title of clipped) title.classList.add('at-edge');
+    // Keep rows in order across frames. Compress the intervals on dense lists
+    // instead of starting the last few awards at the same instant.
+    const now = performance.now();
+    let lead = 0;
+    for (const { group, batch } of batches) {
+      const hasTitle = batch[0].matches('h2');
+      let delay = hasTitle ? lead : Math.max(lead, group.next - now);
+      const rows = batch.length - Number(hasTitle);
+      const space = 330 - delay - (hasTitle ? 80 : 0);
+      const step = Math.min(group.step, space / Math.max(1, rows));
+      for (const entry of batch) {
+        reveal(entry, delay);
+        delay += entry.matches('h2') ? 80 : step;
+      }
+      group.next = now + delay;
+      if (hasTitle) lead = Math.min(lead + 74, 148);
+    }
+  }
+
+  const enabled = !reduceMotion.matches && root.animate;
+  function track(section, selector, step = 0) {
+    if (!enabled) return;
+    pending.set(section, { entries: new Set(section.querySelectorAll(selector)), next: 0, step });
+  }
+  track($('.profile'), '.identity');
+  for (const section of document.querySelectorAll('main section:not([hidden])')) {
+    const title = section.querySelector('h2');
+    if (section.matches('#news, #awards') && Intl.Segmenter && title.textContent) {
+      title.replaceChildren(element('span', title.textContent, 'split-source'));
+    } else {
+      title.replaceChildren(...title.textContent.split(/(\s+)/).map(part =>
+        part.trim() ? element('span', part, part === '&' ? 'ampersand' : '') : part));
+    }
+    const step = section.matches('#news, #awards, #services') ? 29 : 48;
+    track(section, 'h2, #about p, #updates li, article, #experience h3, .history li, #awards li, #services h3, #services li', step);
+  }
+  track($('footer'), ':scope > span');
+  reduceMotion.addEventListener('change', () => {
+    pending.clear();
+    document.querySelectorAll('h2.at-edge').forEach(title => title.classList.remove('at-edge'));
+    finish();
+  }, { once: true });
+  window.addEventListener('beforeprint', () => finish());
+  $('main').addEventListener('focusin', event => {
+    if (active.size) finish(event.target.closest('li, p, article') || event.target);
+  });
+  return { update, finish };
+}
+
 function enableControls(ui) {
   const labels = ui.labels;
   const theme = $('.theme');
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
   const compact = matchMedia('(max-width: 46rem)');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const textMotion = textEntrances(reduceMotion);
   enableBackToTop(labels.back, reduceMotion);
 
   let preference;
@@ -1183,19 +1384,27 @@ function enableControls(ui) {
   let atEnd = false;
   let pending = false;
   // A smooth anchor jump is one pen stroke, regardless of the chapters it crosses.
-  let destination = -1, releaseTimer;
+  let destination = -1, releaseTimer, landing = null;
   function releaseDestination() {
-    if (destination < 0) return;
+    if (landing === null) return;
     clearTimeout(releaseTimer);
     destination = -1;
+    landing = null;
     scheduleSection();
   }
-  nav.addEventListener('click', event => {
-    if (compact.matches || event.defaultPrevented || event.metaKey || event.altKey ||
+  masthead.addEventListener('click', event => {
+    if (event.defaultPrevented || event.metaKey || event.altKey ||
         event.ctrlKey || event.shiftKey) return;
-    const index = links.indexOf(event.target.closest('a'));
-    if (index < 0) return;
-    destination = index;
+    const link = event.target.closest('a');
+    if (!link) return;
+    destination = links.indexOf(link);
+    const section = sections[destination];
+    landing = 0;
+    if (section) {
+      const inset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+      const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+      landing = section.getBoundingClientRect().top + scrollY - inset - margin;
+    }
     clearTimeout(releaseTimer);
     releaseTimer = setTimeout(releaseDestination, 1400);
     scheduleSection();
@@ -1203,7 +1412,8 @@ function enableControls(ui) {
   window.addEventListener('scrollend', releaseDestination);
   window.addEventListener('wheel', releaseDestination, { passive: true });
   window.addEventListener('touchstart', releaseDestination, { passive: true });
-  $('.companion').addEventListener('click', releaseDestination);
+  const companion = $('.companion');
+  companion.addEventListener('click', releaseDestination);
   function syncSection() {
     pending = false;
     if (!links.length) return;
@@ -1229,6 +1439,9 @@ function enableControls(ui) {
       (atEnd || boxes[i].top <= line + 30 + (item === activeSketch ? buffer : 0)));
     if (!reduceMotion.matches) {
       const headerBottom = masthead.getBoundingClientRect().bottom;
+      const end = companion.classList.contains('returning') ? 0 : landing;
+      const travel = end === null ? 0 : Math.max(-scrollY, Math.min(remaining, end - scrollY));
+      textMotion.update(headerBottom, travel);
       boxes.forEach((box, i) => { if (box) revealPrint(box, i, headerBottom, remaining); });
     }
     if (!nativeProgress) {
@@ -1420,6 +1633,7 @@ function enableControls(ui) {
 
   function applyFilters() {
     cancelShifts();
+    textMotion.finish(list);
     const terms = [...new Set(query.value.toLowerCase().match(/\S+/g))];
     let count = 0;
     for (const paper of papers) {
