@@ -24,7 +24,7 @@ Collaborated with [Ph.D. Yuchen Zhou](https://yuchen2199.github.io)
 ![](../assets/img/organizations/milab.webp)
 **MiLAB, Westlake University** · Visiting Intern · 2023.12 - 2024.08
 Advisor: [Prof. Donglin Wang](https://www.westlake.edu.cn/faculty/donglin-wang.html)  
-Collaborated with [Ph.D. Siteng Huang](https://kyonhuang.top) & [Ph.D. Stu. Pengxiang Ding](https://dingpx.github.io)  
+Collaborated with [Ph.D. Siteng Huang](https://kyonhuang.top) & [Ph.D. Cand. Pengxiang Ding](https://dingpx.github.io)  
 Trajectory-Guided Video-Language Alignment across both Spatial and Temporal dimensions
 
 ![](../assets/img/organizations/netease-games.webp)

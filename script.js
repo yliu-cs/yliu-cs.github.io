@@ -2,25 +2,14 @@
 
 const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
-const sources = {
-  ui: 'interface.json',
-  profile: 'profile.json',
-  about: 'biography.md',
-  news: 'news.md',
-  publications: 'publications.json',
-  experience: 'experience.md',
-  awards: 'awards.md',
-  services: 'services.md'
-};
 
-// Revalidate on each visit. Unchanged files can still use a cached response.
 async function readContent(name, folder) {
   let text;
   if (folder) {
     text = await folder.get(name).text();
   } else {
-    const response = await fetch('content/' + name, { cache: 'no-cache' });
-    if (!response.ok) throw new Error(response.statusText);
+    const response = await contentRequests.get(name);
+    if (!response?.ok) throw new Error(response?.statusText || name);
     text = await response.text();
   }
   text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
@@ -839,12 +828,43 @@ function pixelSwitch(button, reduceMotion, choose) {
   return { slide, start };
 }
 
+function enableBackToTop(label, reduceMotion) {
+  const ghost = $('.companion');
+  ghost.setAttribute('aria-label', label);
+  // Leave the flame off the initial request path. Its CSS also respects reduced motion.
+  window.addEventListener('scroll', () => ghost.classList.add('primed'), { passive: true, once: true });
+  let timer;
+  function finish() {
+    clearTimeout(timer);
+    window.removeEventListener('scroll', track);
+    window.removeEventListener('scrollend', finish);
+    ghost.classList.remove('returning');
+  }
+  function track() {
+    if (scrollY <= 1) return finish();
+    // Also settle an interrupted scroll on browsers without scrollend.
+    clearTimeout(timer);
+    timer = setTimeout(finish, 200);
+  }
+  // Let the native #top link handle navigation, focus and smooth scrolling.
+  ghost.addEventListener('click', event => {
+    if (scrollY <= 1 || reduceMotion.matches || event.defaultPrevented ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    ghost.classList.add('primed', 'returning');
+    window.addEventListener('scroll', track, { passive: true });
+    window.addEventListener('scrollend', finish);
+    track();
+  });
+  reduceMotion.addEventListener('change', finish);
+}
+
 function enableControls(ui) {
   const labels = ui.labels;
   const theme = $('.theme');
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
   const compact = matchMedia('(max-width: 46rem)');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  enableBackToTop(labels.back, reduceMotion);
 
   let preference;
   try { preference = localStorage.getItem('theme'); } catch { /* Storage may be disabled. */ }
@@ -1313,14 +1333,16 @@ function enableControls(ui) {
     }
   }
   function selectFilter(first) {
-    const animate = firstOnly !== first && !reduceMotion.matches && list.animate;
+    const changed = firstOnly !== first;
+    const animate = changed && !reduceMotion.matches && list.animate;
     const before = animate && new Map(papers.filter(paper => !paper.row.hidden)
       .map(({ row }) => [row, row.getBoundingClientRect().top]));
     firstOnly = first;
     for (const button of filters) {
       button.setAttribute('aria-pressed', (button.dataset.filter === 'first') === firstOnly);
     }
-    alignIndicator();
+    // The ResizeObserver handles the initial measurement after layout.
+    if (changed) alignIndicator();
     applyFilters();
     if (animate) settlePapers(before);
   }
@@ -1352,7 +1374,7 @@ function showFailure(files, message) {
 async function loadPage(folder) {
   const data = {};
   const failed = [];
-  await Promise.all(Object.entries(sources).map(async ([key, name]) => {
+  await Promise.all(Object.entries(contentFiles).map(async ([key, name]) => {
     try {
       data[key] = await readContent(name, folder);
     } catch (error) {
@@ -1363,7 +1385,7 @@ async function loadPage(folder) {
 
   const { ui, profile } = data;
   if (!ui?.labels || !profile?.name) {
-    showFailure(failed.length ? failed : [sources.ui, sources.profile], ui?.labels?.unavailable);
+    showFailure(failed.length ? failed : [contentFiles.ui, contentFiles.profile], ui?.labels?.unavailable);
     return;
   }
   $('#status label').hidden = true;
@@ -1386,7 +1408,7 @@ async function loadPage(folder) {
       else renderMarkdown(section, input);
     } catch (error) {
       section.hidden = true;
-      failed.push(sources[section.id]);
+      failed.push(contentFiles[section.id]);
       console.error(section.id, error);
     }
   }
@@ -1401,7 +1423,7 @@ async function loadPage(folder) {
 function start(folder) {
   loadPage(folder).catch(error => {
     console.error(error);
-    showFailure([sources.ui, sources.profile]);
+    showFailure([contentFiles.ui, contentFiles.profile]);
   });
 }
 

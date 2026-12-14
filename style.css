@@ -192,11 +192,11 @@ a { color: var(--blue); text-decoration: none; text-underline-offset: .19em; }
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-:is(.identity, .contacts, .resources, #services li, footer) a, .wechat {
+:is(.identity, .contacts, .resources, #services li) a, .wechat {
   position: relative;
   isolation: isolate;
 }
-:is(.identity, .contacts, .resources, #services li, footer) a::before, .wechat::before {
+:is(.identity, .contacts, .resources, #services li) a::before, .wechat::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -407,7 +407,7 @@ nav a {
   width: 100%;
   margin: .85rem auto 0;
 }
-.contacts a, .wechat, .email, .resources a, footer a { display: inline-flex; align-items: center; gap: .42rem; }
+.contacts a, .wechat, .email, .resources a { display: inline-flex; align-items: center; gap: .42rem; }
 .contacts a, .wechat {
   color: var(--ink);
   font: 500 var(--label)/1.6 var(--sans);
@@ -893,7 +893,160 @@ article strong { font-weight: 650; --tint: color-mix(in srgb, var(--accent) 15%,
 #services li { line-height: 2.5; }
 #services li a { padding: .4rem .14rem; }
 footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding: 1.4rem 0 2rem; color: var(--muted); font-size: var(--small); }
-footer a { min-height: 44px; }
+
+/* Keep the ghost in the margin, clear of the reading column and footer. */
+.companion {
+  --room: max(5%, 50% - 34.25rem);
+  --size: clamp(44px, var(--room) * .9, 7.5rem);
+  position: fixed;
+  right: max(env(safe-area-inset-right), min(2rem, (var(--room) - var(--size)) / 2));
+  bottom: max(env(safe-area-inset-bottom), clamp(.6rem, 2vw, 1.75rem));
+  width: var(--size);
+  aspect-ratio: 1;
+  color: var(--sky);
+  z-index: 2;
+  user-select: none;
+  border-radius: 50%;
+}
+.companion > * { pointer-events: none; }
+.companion::before {
+  content: "";
+  position: absolute;
+  inset: 79% 16% 5%;
+  background: radial-gradient(closest-side, var(--mark-blue), transparent);
+}
+.ghost {
+  position: absolute;
+  inset: 11% 13% 15%;
+  transform-origin: 50% 95%;
+}
+.ghost picture { position: absolute; inset: 0; overflow: hidden; }
+.companion img { display: block; width: 100%; height: 100%; }
+.ghost-orbit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+@media (max-width: 54.99rem) {
+  .companion { --room: max(5%, 50% - 22rem); }
+}
+@media screen and (max-width: 55rem) {
+  .layout, footer { padding-right: max(0px, 44px - var(--gutter)); }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .companion { --cycle: 6.6s; animation: enter .4s var(--ease) .45s backwards; }
+  .ghost { animation: hop 2.2s ease-in-out infinite; transition: translate .24s var(--ease); }
+  @media (hover: hover) {
+    .companion:hover .ghost { translate: 0 -6%; }
+  }
+  .companion:active .ghost { translate: 0 3%; }
+  .companion::before { animation: shadow 2.2s ease-in-out infinite; }
+  /* One strip of 16 pre-rendered poses. Blink, glance, smile and spin on hop three. */
+  .companion img { width: 1600%; animation: working var(--cycle) step-end infinite; }
+  @keyframes hop {
+    0%, 100% { transform: scale(1.045, .95); }
+    12% { transform: translateY(-3%) scale(.98, 1.025); }
+    48% { transform: translateY(-16%) rotate(-5deg); }
+    87% { transform: translateY(-3%) rotate(1deg) scale(.98, 1.025); }
+  }
+  @keyframes shadow {
+    50% { transform: scale(.72); opacity: .55; }
+  }
+  @keyframes working {
+    0%, 26%, 54%, 93% { transform: translateX(0); }
+    24%, 52.5% { transform: translateX(-6.25%); }
+    38% { transform: translateX(-12.5%); }
+    74%, 88% { transform: translateX(-18.75%); }
+    79% { transform: translateX(-25%); animation-timing-function: steps(11); }
+    87% { transform: translateX(-93.75%); }
+  }
+
+  /* Draw the portrait's pen strokes once, then pass the light from star to star. */
+  .ghost-orbit path { stroke-dasharray: 1; animation: draw .72s .53s var(--ease) backwards; }
+  .ghost-orbit path + path { animation-delay: .68s; }
+  .ghost-orbit .comet use { animation: orbit-pass var(--cycle) .95s ease-in-out infinite; }
+  @keyframes orbit-pass {
+    0% { stroke-dashoffset: var(--start); opacity: 0; }
+    2%, 14% { opacity: 1; }
+    17%, 100% { stroke-dashoffset: var(--end); opacity: 0; }
+  }
+  /* Scale the groups so each star turns about its own centre, including its x/y offset. */
+  .ghost-stars g {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: twinkle .42s var(--appear) var(--ease) backwards, glimmer var(--cycle) var(--spark) ease-in-out infinite;
+  }
+  .ghost-stars g:first-child { --appear: .52s; --spark: .7s; }
+  .ghost-stars g:nth-child(2) { --appear: .78s; --spark: 1.58s; }
+  .ghost-stars g:last-child { --appear: .92s; --spark: 1.78s; }
+  @keyframes glimmer {
+    0%, 12%, 100% { transform: none; opacity: 1; }
+    2% { transform: scale(.72) rotate(-14deg); opacity: .65; }
+    5% { transform: scale(1.35) rotate(12deg); opacity: 1; }
+  }
+
+  /* LeiBox Elemental Card Carousel, Ember (design by @kaolti).
+     The plume and sparks share a strip behind the moving silhouette. */
+  .ghost-orbit { transition: color .35s; }
+  .returning .ghost-orbit { color: var(--gold); }
+  .ghost::before {
+    content: "";
+    position: absolute;
+    inset: -45% -24% -10%;
+    background: radial-gradient(closest-side, #fff6b3 48%, #ffad37bb 64%, #ff652924 86%, transparent);
+    opacity: 0;
+    transform: scale(.65);
+    transition: opacity .35s, transform .35s;
+  }
+  .returning .ghost::before {
+    opacity: .8;
+    transform: scale(1);
+    transition-duration: .14s;
+  }
+  .ember {
+    position: absolute;
+    width: 168%;
+    height: 224%;
+    left: -34%;
+    bottom: -12%;
+    overflow: hidden;
+    opacity: 0;
+    transform-origin: 50% 73%;
+    transform: scale(.68, .32);
+    transition: transform .3s ease-in, opacity .24s ease-in;
+  }
+  .ember::before {
+    content: "";
+    display: block;
+    height: 100%;
+    width: 2400%;
+    background-size: 100% 100%;
+    animation: kindle .88s steps(24) infinite paused;
+  }
+  .companion.primed .ember::before { background-image: url("assets/img/ember.webp"); }
+  .returning .ember {
+    transform: scale(1);
+    opacity: 1;
+    transition: transform .32s var(--ease), opacity .13s ease-out;
+  }
+  .returning .ember::before { animation-play-state: running; }
+  /* A few gold motes drift free as the flame contracts. */
+  .ghost::after {
+    content: "";
+    position: absolute;
+    inset: -50% -10% 65%;
+    background:
+      radial-gradient(circle at 20% 48%, #ff9b33 1.1%, transparent 2.5%),
+      radial-gradient(circle at 42% 23%, #ffbb41 1.4%, transparent 3%),
+      radial-gradient(circle at 67% 42%, #ff8120 1%, transparent 2.5%),
+      radial-gradient(circle at 83% 64%, #ffb941 1.4%, transparent 3%);
+    opacity: 0;
+    transform: translateY(-55%) scale(1.2);
+    transition: transform .48s ease-out, opacity .42s ease-in;
+  }
+  .returning .ghost::after {
+    opacity: 1;
+    transform: none;
+    transition: opacity .18s .08s;
+  }
+  @keyframes kindle { to { transform: translateX(-100%); } }
+}
 
 /* Compact and narrow layouts */
 @media (max-width: 64rem) {
@@ -1140,7 +1293,7 @@ footer a { min-height: 44px; }
   @keyframes draw { from { stroke-dashoffset: 1; } }
   @keyframes gleam { from { opacity: 0; transform: scale(.35) rotate(-30deg); } }
   @keyframes sign { from { transform: scaleX(0); } }
-  button, .contacts a > .icon, .wechat > .icon, footer .icon {
+  button, .contacts a > .icon, .wechat > .icon {
     transition: transform .18s var(--ease), background-color .16s ease, color .16s ease;
   }
   .wechat > .icon:last-child {
@@ -1191,7 +1344,7 @@ footer a { min-height: 44px; }
   button:active { transform: scale(.96); }
   .mark { transition: opacity .16s ease; }
   a, time { transition: color .16s ease, background-size .24s var(--ease); }
-  :is(.identity, .contacts, .resources, #services li, footer) a::before, .wechat::before {
+  :is(.identity, .contacts, .resources, #services li) a::before, .wechat::before {
     transition: opacity .15s ease, transform .22s var(--ease);
   }
   :is(#updates, #awards) li > span::before { transition: background-color .16s ease, scale .22s var(--ease); }
@@ -1270,7 +1423,6 @@ footer a { min-height: 44px; }
     .resources a:is(:hover, :focus-visible) .icon { opacity: 0; transform: translate(.22em,-.22em); }
     .resources a:is(:hover, :focus-visible)::after { opacity: 1; transform: none; }
     .contacts a:hover > .icon, .wechat:hover > .icon:first-child { transform: translateY(-2px) rotate(-7deg); }
-    footer a:hover .icon { transform: translateY(-3px); }
     :is(#updates, #awards) li:hover > span::before { scale: 1.28; }
   }
 }
@@ -1290,7 +1442,7 @@ footer a { min-height: 44px; }
   .orbit, article::after { display: none; }
   h1 { margin: 0; }
   article:has(.sketch) .venue { position: static; }
-  header, .signature, .sketch, .thread, .glint, .tool, .more, .filters, #lookup, .result, footer { display: none !important; }
+  header, .companion, .signature, .sketch, .thread, .glint, .tool, .more, .filters, #lookup, .result, footer { display: none !important; }
   article:has(.sketch), .heading:has(.sketch) { margin-top: 0; min-height: 0; padding-right: 0; }
   :is(article,.heading):has(.sketch)::before { display: none; }
   #updates li[hidden], article[hidden] { display: grid !important; }
