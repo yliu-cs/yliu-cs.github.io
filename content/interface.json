@@ -63,6 +63,15 @@
     "saved": "Cached count from {date}",
     "refreshSeconds": 120
   },
+  "stars": {
+    "endpoint": "https://img.shields.io/github/stars/{user}.json",
+    "metric": "Stars",
+    "one": "star",
+    "other": "stars",
+    "checked": "Checked {date}",
+    "saved": "Cached count from {date}",
+    "refreshSeconds": 120
+  },
   "illustrations": [
     { "image": "assets/img/ink/hangzhou-1", "ink": "azure" },
     { "image": "assets/img/ink/shanghai-1", "ink": "iris" },

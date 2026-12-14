@@ -49,6 +49,7 @@ function addLinks(container, links, definitions) {
     const a = link(label || key, url);
     if (!a.href) continue;
     if (key === 'googleScholar') a.className = 'scholar';
+    else if (key === 'github') a.className = 'github';
     if (symbol) a.prepend(icon(symbol));
     container.append(a);
   }
@@ -102,6 +103,7 @@ function renderProfile(profile, ui) {
   }
   addLinks($('.contacts'), profile.links, ui.links);
   showCitations(profile, ui);
+  showGitHubStars(profile, ui);
   if (profile.wechat) enableWechat(profile.wechat, ui.labels);
   $('footer > span').textContent = '© ' + (site.copyrightYear || new Date().getFullYear()) + ' ' + name;
 }
@@ -377,54 +379,43 @@ function enableWechat(url, labels) {
   dialog.addEventListener('click', () => dialog.close());
 }
 
-function showCitations(profile, ui) {
-  const url = profile.links?.googleScholar;
-  const config = ui.citations;
-  const source = ui.links?.googleScholar;
-  if (!config || !source || typeof url !== 'string' || !url.startsWith('https://scholar.google.com/citations?')) return;
-  const author = new URL(url);
-  const user = author.searchParams.get('user');
-  if (!user) return;
-
-  const scholar = $('.contacts .scholar');
-  if (!scholar) return;
-  const badge = element('span', null, 'citations');
+function showMetric({ target, source, config, storageKey, initial, request, parse, format }) {
+  if (!target || !config || !source) return;
+  const badge = element('span', null, 'count');
   const total = element('strong');
   const unit = element('span');
   const status = icon('clock');
   badge.append(total, unit, status);
   badge.hidden = true;
-  scholar.append(badge);
+  target.append(badge);
   // A pointer can open the tooltip without giving the link keyboard focus.
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && scholar.matches(':hover, :focus-visible')) {
-      scholar.classList.add('dismissed');
+    if (event.key === 'Escape' && target.matches(':hover, :focus-visible')) {
+      target.classList.add('dismissed');
     }
   });
-  const resetTooltip = () => scholar.classList.remove('dismissed');
-  scholar.addEventListener('pointerenter', resetTooltip);
-  scholar.addEventListener('focus', resetTooltip);
+  const resetTooltip = () => target.classList.remove('dismissed');
+  target.addEventListener('pointerenter', resetTooltip);
+  target.addEventListener('focus', resetTooltip);
 
-  // Only the public author ID is needed. The first metric is Citations / All.
-  author.hash = '';
-  author.search = new URLSearchParams({ user, hl: 'en' });
-  const key = 'citations:' + user;
-  const valid = data => data?.user === user && Number.isSafeInteger(data.citations) &&
-    data.citations >= 0 && Number.isFinite(Date.parse(data.checkedAt));
-  let snapshot = valid(profile.scholarSnapshot) ? profile.scholarSnapshot : null;
+  let snapshot = initial;
   try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (valid(saved) && (!snapshot || Date.parse(saved.checkedAt) > Date.parse(snapshot.checkedAt))) snapshot = saved;
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved && format(saved) && (!snapshot || Date.parse(saved.checkedAt) > Date.parse(snapshot.checkedAt))) {
+      snapshot = saved;
+    }
   } catch { /* Private browsing may disable storage. */ }
 
   function display(cached) {
     if (!snapshot) return;
+    const formatted = format(snapshot);
+    if (!formatted) return;
     const checked = new Date(snapshot.checkedAt);
     const date = yearMonth(checked.getFullYear(), checked.getMonth() + 1);
     const when = (cached ? config.saved : config.checked).replace('{date}', date);
-    total.textContent = snapshot.citations.toLocaleString(root.lang);
-    unit.textContent = snapshot.citations === 1 ? config.one : config.other;
-    scholar.setAttribute('aria-label', [source.label, total.textContent, unit.textContent, when].join(' '));
+    total.textContent = formatted.text;
+    unit.textContent = formatted.singular ? config.one : config.other;
+    target.setAttribute('aria-label', [source.label, total.textContent, unit.textContent, when].join(' '));
     status.toggleAttribute('hidden', !cached);
     badge.hidden = false;
   }
@@ -432,10 +423,7 @@ function showCitations(profile, ui) {
 
   // Keep the count off the initial rendering path. Pause when the profile leaves view.
   const interval = config.refreshSeconds * 1000;
-  if (!Number.isFinite(interval) || interval <= 0) return;
-  let request;
-  try { request = new URL(config.endpoint); } catch { return; }
-  request.search = new URLSearchParams({ url: author.href, query: config.query, label: config.metric });
+  if (!Number.isFinite(interval) || interval <= 0 || !request) return;
   let nearby = false, busy = false, next = 0, timer;
   async function refresh() {
     clearTimeout(timer);
@@ -453,14 +441,11 @@ function showCitations(profile, ui) {
         credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal
       });
       if (!response.ok) throw new Error();
-      const data = await response.json();
-      const value = String(data.value ?? '').trim();
-      const citations = Number(value.replaceAll(',', ''));
-      if (data.isError || data.label !== config.metric || !/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value) ||
-          !Number.isSafeInteger(citations)) throw new Error();
-      snapshot = { user, citations, checkedAt: new Date().toISOString() };
+      const parsed = parse(await response.json());
+      if (!parsed) throw new Error();
+      snapshot = { ...parsed, checkedAt: new Date().toISOString() };
       display(false);
-      try { localStorage.setItem(key, JSON.stringify(snapshot)); } catch { /* Session only. */ }
+      try { localStorage.setItem(storageKey, JSON.stringify(snapshot)); } catch { /* Session only. */ }
     } catch {
       display(true);
     } finally {
@@ -471,7 +456,7 @@ function showCitations(profile, ui) {
     }
   }
   document.addEventListener('visibilitychange', refresh);
-  function observeScholar() {
+  function observeTarget() {
     if (!('IntersectionObserver' in window)) {
       nearby = true;
       refresh();
@@ -480,10 +465,101 @@ function showCitations(profile, ui) {
     new IntersectionObserver(([entry]) => {
       nearby = entry.isIntersecting;
       refresh();
-    }).observe(scholar);
+    }).observe(target);
   }
-  if ('requestIdleCallback' in window) requestIdleCallback(observeScholar, { timeout: 1500 });
-  else setTimeout(observeScholar, 0);
+  if ('requestIdleCallback' in window) requestIdleCallback(observeTarget, { timeout: 1500 });
+  else setTimeout(observeTarget, 0);
+}
+
+function showCitations(profile, ui) {
+  const url = profile.links?.googleScholar;
+  const config = ui.citations;
+  const source = ui.links?.googleScholar;
+  if (!config || !source || typeof url !== 'string' || !url.startsWith('https://scholar.google.com/citations?')) return;
+  const author = new URL(url);
+  const user = author.searchParams.get('user');
+  if (!user) return;
+
+  // Only the public author ID is needed. The first metric is Citations / All.
+  author.hash = '';
+  author.search = new URLSearchParams({ user, hl: 'en' });
+  let request = null;
+  try {
+    request = new URL(config.endpoint);
+    request.search = new URLSearchParams({ url: author.href, query: config.query, label: config.metric });
+  } catch { request = null; }
+  const valid = data => data?.user === user && Number.isSafeInteger(data.citations) &&
+    data.citations >= 0 && Number.isFinite(Date.parse(data.checkedAt));
+  showMetric({
+    target: $('.contacts .scholar'),
+    source,
+    config,
+    storageKey: 'citations:' + user,
+    initial: valid(profile.scholarSnapshot) ? profile.scholarSnapshot : null,
+    request,
+    parse(data) {
+      const value = String(data.value ?? '').trim();
+      const citations = Number(value.replaceAll(',', ''));
+      if (data.isError || data.label !== config.metric || !/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value) ||
+          !Number.isSafeInteger(citations)) return null;
+      return { user, citations };
+    },
+    format(data) {
+      if (!valid(data)) return null;
+      return { text: data.citations.toLocaleString(root.lang), singular: data.citations === 1 };
+    }
+  });
+}
+
+function showGitHubStars(profile, ui) {
+  const url = profile.links?.github;
+  const config = ui.stars;
+  const source = ui.links?.github;
+  if (!config || !source || typeof url !== 'string') return;
+  let github;
+  try { github = new URL(url); } catch { return; }
+  if (github.origin !== 'https://github.com') return;
+  const segments = github.pathname.split('/').filter(Boolean);
+  if (segments.length !== 1) return;
+  const user = segments[0];
+  if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(user)) return;
+
+  let request = null;
+  try {
+    request = new URL(config.endpoint.replace('{user}', encodeURIComponent(user)));
+    request.search = new URLSearchParams({ label: config.metric });
+  } catch { request = null; }
+  const compact = /^\d+(?:\.\d+)?[kMGT]$/i;
+  const sameUser = value => typeof value === 'string' && value.toLowerCase() === user.toLowerCase();
+  const valid = data => sameUser(data?.user) && Number.isFinite(Date.parse(data.checkedAt)) && (
+    (Number.isSafeInteger(data.stars) && data.stars >= 0) ||
+    (typeof data.stars === 'string' && compact.test(data.stars))
+  );
+  showMetric({
+    target: $('.contacts .github'),
+    source,
+    config,
+    storageKey: 'stars:' + user.toLowerCase(),
+    initial: valid(profile.githubSnapshot) ? profile.githubSnapshot : null,
+    request,
+    parse(data) {
+      const value = String(data.value ?? '').trim();
+      if (data.isError || data.color === 'red' || data.label !== config.metric) return null;
+      if (/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value)) {
+        const stars = Number(value.replaceAll(',', ''));
+        return Number.isSafeInteger(stars) ? { user, stars } : null;
+      }
+      if (compact.test(value)) return { user, stars: value };
+      return null;
+    },
+    format(data) {
+      if (!valid(data)) return null;
+      return {
+        text: typeof data.stars === 'number' ? data.stars.toLocaleString(root.lang) : data.stars,
+        singular: data.stars === 1
+      };
+    }
+  });
 }
 
 // Use live text ranges so matching words keep their links, wrapping and font styles.
@@ -833,29 +909,79 @@ function enableBackToTop(label, reduceMotion) {
   ghost.setAttribute('aria-label', label);
   // Leave the flame off the initial request path. Its CSS also respects reduced motion.
   window.addEventListener('scroll', () => ghost.classList.add('primed'), { passive: true, once: true });
-  let timer;
-  function finish() {
-    clearTimeout(timer);
-    window.removeEventListener('scroll', track);
-    window.removeEventListener('scrollend', finish);
+
+  // Scroll back to the top at a constant speed (px/s) from any depth, keeping
+  // a brief minimum burn on short hops so the ignition animation isn't clipped.
+  const speed = 3500;
+  const minBurn = 550;
+  const stopKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+  let frame = 0, coolTimer = 0, startY = 0, started = 0, expected = null;
+
+  function stopListeners() {
+    window.removeEventListener('wheel', interrupt);
+    window.removeEventListener('touchstart', interrupt);
+    window.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('hashchange', interrupt);
+  }
+  function extinguish() {
+    clearTimeout(coolTimer);
+    coolTimer = 0;
     ghost.classList.remove('returning');
   }
-  function track() {
-    if (scrollY <= 1) return finish();
-    // Also settle an interrupted scroll on browsers without scrollend.
-    clearTimeout(timer);
-    timer = setTimeout(finish, 200);
+  function finish(immediate = false) {
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      expected = null;
+      stopListeners();
+    }
+    if (immediate) return extinguish();
+    const remaining = minBurn - (performance.now() - started);
+    if (remaining > 0) {
+      clearTimeout(coolTimer);
+      coolTimer = setTimeout(extinguish, remaining);
+    } else {
+      extinguish();
+    }
   }
-  // Let the native #top link handle navigation, focus and smooth scrolling.
+  function interrupt() { finish(true); }
+  function onPointerDown(event) {
+    if (!ghost.contains(event.target)) interrupt();
+  }
+  function onKeyDown(event) {
+    if (stopKeys.has(event.key)) interrupt();
+  }
+  function step(now) {
+    // Stop if the reader drags the scrollbar or another jump moves the page elsewhere.
+    if (expected != null && (scrollY > expected + 12 || Math.abs(scrollY - expected) > 48)) return interrupt();
+    const next = Math.max(0, startY - (Math.max(0, now - started) * speed) / 1000);
+    window.scrollTo({ top: next, behavior: 'instant' });
+    expected = scrollY;
+    if (next <= 0 || scrollY <= 0) return finish(false);
+    frame = requestAnimationFrame(step);
+  }
+
   ghost.addEventListener('click', event => {
-    if (scrollY <= 1 || reduceMotion.matches || event.defaultPrevented ||
-        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (reduceMotion.matches) return;
+    event.preventDefault();
+    if (scrollY <= 1 || frame) return;
+    clearTimeout(coolTimer);
+    coolTimer = 0;
+    window.scrollTo({ top: scrollY, behavior: 'instant' });
+    startY = scrollY;
+    expected = null;
+    started = performance.now();
     ghost.classList.add('primed', 'returning');
-    window.addEventListener('scroll', track, { passive: true });
-    window.addEventListener('scrollend', finish);
-    track();
+    window.addEventListener('wheel', interrupt, { passive: true });
+    window.addEventListener('touchstart', interrupt, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('hashchange', interrupt);
+    frame = requestAnimationFrame(step);
   });
-  reduceMotion.addEventListener('change', finish);
+  reduceMotion.addEventListener('change', interrupt);
 }
 
 function enableControls(ui) {
@@ -1077,6 +1203,7 @@ function enableControls(ui) {
   window.addEventListener('scrollend', releaseDestination);
   window.addEventListener('wheel', releaseDestination, { passive: true });
   window.addEventListener('touchstart', releaseDestination, { passive: true });
+  $('.companion').addEventListener('click', releaseDestination);
   function syncSection() {
     pending = false;
     if (!links.length) return;
