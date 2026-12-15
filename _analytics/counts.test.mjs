@@ -57,13 +57,14 @@ test('only real city metadata is accepted and coordinates are coarse', () => {
   assert.equal(cityFromEdge(null), null);
 });
 
-test('public locations require three different visitors and only disclose bands', async () => {
+test('the first attributed visitor makes a city visible, but a view alone does not', async () => {
   const db = database(), day = '2026-12-01';
   const hit = (tag, ms, place) => counts(db, day, ms, tag, place);
-  await hit('a', 0, city);
-  await hit('a', 12, other);
-  await hit('a', 50000, other);
-  assert.deepEqual((await hit('b', 0, city)).cities, []);
+  const firstBand = [{ country:'CN', city:'Hangzhou', lat:30.5, lon:120, band:1 }];
+  assert.deepEqual((await hit('a', 0, city)).cities, firstBand);
+  assert.deepEqual((await hit('a', 12, other)).cities, firstBand);
+  assert.deepEqual((await hit('a', 50000, other)).cities, firstBand);
+  assert.deepEqual((await hit('b', 0, city)).cities, firstBand);
   const data = await hit('c', 0, city);
   assert.deepEqual(data.cities, [{ country:'CN', city:'Hangzhou', lat:30.5, lon:120, band:3 }]);
   assert.deepEqual(await counts(db, day, 0), data);
@@ -71,6 +72,20 @@ test('public locations require three different visitors and only disclose bands'
   assert.equal((await counts(db, day, 0)).cities[0].band,10);
   const geo = await geography(db, {all:true});
   assert.deepEqual(geo.cities.map(c=>[c.city,c.visitors,c.views]), [['Hangzhou',10,10],['Tokyo',0,1]]);
+});
+
+test('existing cities use the same public bands without waiting for another visit', async () => {
+  const cases = [[0,null], [1,1], [2,1], [3,3], [9,3], [10,10], [49,10], [50,50],
+    [199,50], [200,200], [999,200], [1000,1000], [5000,1000]];
+  const db = database(sql => {
+    const add = sql.prepare("INSERT INTO homepage_places(country,region,city,lat,lon,visitors,views) VALUES('CN','',?,30,120,?,?)");
+    for (const [n] of cases) add.run(String(n), n, n + 1);
+  });
+  const { cities } = await counts(db, '2026-12-01', 0);
+  assert.equal(cities.length, cases.length - 1);
+  for (const [n, band] of cases) {
+    assert.equal(cities.find(c => c.city === String(n))?.band ?? null, band);
+  }
 });
 
 test('first known city per interval, mobile browsers, missing locations, exported totals', async () => {

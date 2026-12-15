@@ -59,8 +59,8 @@
     "description": "Unique visitors · {today} today / {total} total",
     "pages": "Page Views",
     "pageDescription": "Page views · {today} today / {total} total",
-    "mapHint": "Cities with 3+ visitors",
-    "mapEmpty": "Cities appear after 3 unique visitors",
+    "mapHint": "Visitor cities · All time",
+    "mapEmpty": "No visitor locations yet",
     "mapKeys": "Use the arrow keys to explore visitor cities."
   },
   "citations": {

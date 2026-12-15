@@ -31,10 +31,11 @@ The Worker takes the approximate city from Cloudflare request metadata. It round
 coordinates to the nearest half degree. Missing locations still count toward the
 normal totals. A browser contributes once to its first known city, even after
 moving. A returning browser with no prior city may be assigned one on its next
-eligible visit. The public response includes up to 120 leading cities with at
-least three browsers each. The only published sizes are bands starting at
-3, 10, 50, 200 and 1,000. The map module is fetched on first use and never
-sends another analytics request.
+eligible visit. A city qualifies with its first distinct browser. The public
+response includes up to 120 leading cities in bands starting at 1, 3, 10,
+50, 200 and 1,000. The 1–2 band can reveal a single visitor's approximate
+city. A city with views but no attributed visitors stays off the public map.
+The map module is fetched on first use and never sends another analytics request.
 
 The dotted outline in `assets/visitor-map.js` is simplified from the public-domain
 [Natural Earth 1:110m land polygons](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/).

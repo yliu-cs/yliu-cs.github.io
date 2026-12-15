@@ -1,7 +1,14 @@
 // Shared by the lazy homepage popover and the authenticated analytics dashboard.
 // Equirectangular projection in degrees. The base map has no remote tile requests.
 const ns = 'http://www.w3.org/2000/svg';
-const ranges = { 3:'3–9', 10:'10–49', 50:'50–199', 200:'200–999', 1000:'1,000+' };
+const bands = {
+  1: { label:'1–2', radius:2 },
+  3: { label:'3–9', radius:2.5 },
+  10: { label:'10–49', radius:3.5 },
+  50: { label:'50–199', radius:4.5 },
+  200: { label:'200–999', radius:6 },
+  1000: { label:'1,000+', radius:7 }
+};
 
 function mark(parent, tag, attributes) {
   const node = document.createElementNS(ns, tag);
@@ -26,7 +33,7 @@ export function createVisitorMap(svg, caption, { mini = false, hint, empty }) {
   const value = c => mini ? c.band : c[metric];
 
   function describe(city, short = false) {
-    const amount = mini ? ranges[city.band] : value(city).toLocaleString('en-US');
+    const amount = mini ? bands[city.band].label : value(city).toLocaleString('en-US');
     const noun = metric === 'views' ? 'view' : 'visitor';
     const country = short ? city.country : countryName(city.country);
     return city.city + ', ' + country + ' · ' + amount + ' ' + noun +
@@ -71,7 +78,7 @@ export function createVisitorMap(svg, caption, { mini = false, hint, empty }) {
     // The largest city anchors its neighbours. Re-group in screen space after zooming.
     for (const city of entries) {
       const x = city.lon, y = -city.lat;
-      const radius = mini ? 1.75 + 1.55 * Math.log10(value(city)) : 3 + 2.5 * Math.log10(value(city));
+      const radius = mini ? bands[city.band].radius : 3 + 2.5 * Math.log10(value(city));
       if (x < left - 16/scale || x > left + width + 16/scale ||
           y < top - 16/scale || y > top + height + 16/scale) continue;
       const nearby = clusters.find(c => Math.hypot(x - c.x, y - c.y) * scale < c.radius + radius + 1.5);
@@ -81,7 +88,7 @@ export function createVisitorMap(svg, caption, { mini = false, hint, empty }) {
       } else clusters.push({x, y, radius, weight:value(city), members:[city]});
     }
     for (const c of clusters) {
-      const r = Math.min(mini ? 7.5 : 15, c.radius + Math.log2(c.weight / value(c.members[0])));
+      const r = Math.min(mini ? 7 : 15, c.radius + Math.log2(c.weight / value(c.members[0])));
       const group = mark(bubbles, 'g', {transform:'translate(' + c.x + ' ' + c.y + ') scale(' + 1/scale + ')'});
       mark(group, 'circle', { r:r+2, fill:'var(--blue)', opacity:.15 });
       mark(group, 'circle', { r, fill:'var(--blue)', 'fill-opacity':.78, stroke:'var(--paper)', 'stroke-width':.85 });
@@ -182,7 +189,7 @@ export function createVisitorMap(svg, caption, { mini = false, hint, empty }) {
       metric = field;
       entries = cities.filter(c => c && typeof c.city === 'string' && /^[A-Z]{2}$/.test(c.country) &&
         Number.isFinite(c.lon) && Math.abs(c.lon) <= 180 && Number.isFinite(c.lat) && c.lat >= -64 && c.lat <= 86 &&
-        (mini ? Object.hasOwn(ranges, c.band) : value(c) > 0)).sort((a,b) => value(b)-value(a));
+        (mini ? Object.hasOwn(bands, c.band) : value(c) > 0)).sort((a,b) => value(b)-value(a));
       zoomBy(0);
     }
   };

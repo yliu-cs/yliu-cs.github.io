@@ -24,8 +24,10 @@ CREATE TABLE IF NOT EXISTS homepage_places (
   views INTEGER NOT NULL,
   UNIQUE(country, region, city)
 );
-CREATE INDEX IF NOT EXISTS homepage_public_places
-  ON homepage_places(visitors DESC, id) WHERE visitors >= 3;
+CREATE INDEX IF NOT EXISTS homepage_visible_places
+  ON homepage_places(visitors DESC, id) WHERE visitors >= 1;
+-- Retire the old three-visitor partial index after the replacement exists.
+DROP INDEX IF EXISTS homepage_public_places;
 
 -- PV follow the location of the request. UV use the first known city per day.
 CREATE TABLE IF NOT EXISTS homepage_place_views (

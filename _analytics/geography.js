@@ -43,8 +43,9 @@ export function locationWrites(db, day, tag, cutoff, location) {
 export const publicCities = `
   SELECT city, country, lat, lon, CASE
     WHEN visitors >= 1000 THEN 1000 WHEN visitors >= 200 THEN 200
-    WHEN visitors >= 50 THEN 50 WHEN visitors >= 10 THEN 10 ELSE 3 END AS band
-  FROM homepage_places WHERE visitors >= 3 ORDER BY visitors DESC, id LIMIT 120`;
+    WHEN visitors >= 50 THEN 50 WHEN visitors >= 10 THEN 10
+    WHEN visitors >= 3 THEN 3 ELSE 1 END AS band
+  FROM homepage_places WHERE visitors >= 1 ORDER BY visitors DESC, id LIMIT 120`;
 
 const byPeriod = `
   WITH earliest AS (
