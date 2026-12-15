@@ -1,4 +1,6 @@
-import { counts, report, csv, localDay } from './counts.js';
+import { counts, report, reportRange, csv, localDay } from './counts.js';
+import { cityFromEdge, geography, geographyCsv } from './geography.js';
+import mapScript from '../assets/visitor-map.js';
 import dashboard from './dashboard.html';
 import login from './login.html';
 
@@ -88,8 +90,21 @@ async function admin(request, env, url, time, ip) {
   }
   if (request.method !== 'GET') return new Response(null, { status: 405, headers });
   const loggedIn = await authorized(request, key, time.now);
-  if (path === '/admin' || path === '/admin/') return page(loggedIn ? dashboard : login);
+  if (path === '/admin' || path === '/admin/') {
+    return page(loggedIn ? dashboard.replace('/* VISITOR_MAP */', () => mapScript) : login);
+  }
   if (!loggedIn) return new Response(null, { status: 401, headers });
+  if (path === '/admin/geography' || path === '/admin/geography.csv') {
+    const range = url.searchParams.get('scope') === 'all' ? { all: true } : reportRange(time.day, url.searchParams);
+    if (!range) return new Response(null, { status: 400, headers });
+    const data = await geography(env.DB, range);
+    if (path === '/admin/geography') return Response.json(data, { headers });
+    const span = range.all ? 'all' : range.from + '-' + range.to;
+    return new Response(geographyCsv(data), { headers: { ...headers,
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="yliu-cities-${span}.csv"`
+    } });
+  }
   if (path !== '/admin/report' && path !== '/admin/export.csv') return new Response(null, { status: 404, headers });
   const data = await report(env.DB, time.day, time.zone, url.searchParams);
   if (!data) return Response.json({ error: 'Choose 1–366 days ending no later than today.' }, { status: 400, headers });
@@ -131,7 +146,7 @@ async function publicApi(request, env, path, time, ip) {
     if (!env.VISITOR_KEY) return fail(503);
     tag = (await sign(env.VISITOR_KEY, 'browser:' + id.toLowerCase())).slice(0, 32);
   }
-  const data = await counts(env.DB, time.day, time.now, tag);
+  const data = await counts(env.DB, time.day, time.now, tag, tag && cityFromEdge(request.cf));
   return Response.json({ date: time.day, timeZone: time.zone, ...data }, { headers: cors });
 }
 

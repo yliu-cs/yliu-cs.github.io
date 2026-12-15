@@ -392,30 +392,55 @@ function browserId() {
 }
 
 function renderViews(config, data) {
-  const { today, total, todayUV, totalUV, timeZone } = data;
+  const { today, total, todayUV, totalUV } = data;
   const counts = [today, total, todayUV, totalUV];
   if (!counts.every(n => Number.isSafeInteger(n) && n >= 0) ||
       today > total || todayUV > today || totalUV > total || todayUV > totalUV) return;
   const [daily, lifetime, dailyUV, lifetimeUV] = counts.map(n => n.toLocaleString(root.lang));
-  const time = new Intl.DateTimeFormat(root.lang, {
-    timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset'
-  }).format(new Date());
   const traffic = $('.traffic');
   const button = $('.views');
   const card = $('#view-details');
-  const table = card.querySelector('table');
+  const pages = card.querySelector('.page-views');
+  const figure = card.querySelector('figure');
+  const visitors = config.description.replace('{today}', dailyUV).replace('{total}', lifetimeUV);
+  const pageViews = config.pageDescription.replace('{today}', daily).replace('{total}', lifetime);
   $('.views-label').textContent = config.label;
-  button.querySelector('strong').textContent = daily;
-  button.querySelector('strong:last-child').textContent = lifetime;
-  button.setAttribute('aria-label', config.description.replace('{today}', daily).replace('{total}', lifetime));
-  table.caption.textContent = config.heading;
-  const rows = [['', config.today, config.total], [config.pages, daily, lifetime], [config.visitors, dailyUV, lifetimeUV]];
-  rows.forEach((values, i) => values.forEach((value, j) => table.rows[i].cells[j].textContent = value));
-  $('.view-note').append(config.note, element('span', config.updated.replace('{time}', time)));
+  button.querySelector('strong').textContent = dailyUV;
+  button.querySelector('strong:last-child').textContent = lifetimeUV;
+  button.setAttribute('aria-label', visitors);
+  pages.firstElementChild.textContent = config.pages;
+  pages.querySelector('strong').textContent = daily;
+  pages.querySelector('strong:last-child').textContent = lifetime;
+  pages.setAttribute('role', 'group');
+  pages.setAttribute('aria-label', pageViews);
 
+  // Only the local map renderer is lazy-loaded. No new analytics request on hover.
+  let map, loading = false;
+  const cities = Array.isArray(data.cities) ? data.cities : [];
+  const caption = figure.querySelector('figcaption');
+  caption.textContent = cities.length ? config.mapHint : config.mapEmpty;
+  async function loadMap() {
+    loading = true;
+    try {
+      const { createVisitorMap } = await import('./assets/visitor-map.js');
+      map = createVisitorMap(figure.querySelector('svg'), caption, {
+        mini: true, hint: config.mapHint, empty: config.mapEmpty
+      });
+      map.set(cities);
+    } catch {
+      figure.hidden = true;
+    }
+  }
   function show(open) {
     card.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
+    if (open) {
+      button.setAttribute('aria-label', [visitors, pageViews, cities.length ? config.mapKeys : ''].join('. '));
+      if (!loading) loadMap();
+    } else {
+      button.setAttribute('aria-label', visitors);
+      map?.clear();
+    }
   }
   traffic.addEventListener('pointerenter', event => {
     if (event.pointerType === 'mouse') show(true);
@@ -428,14 +453,22 @@ function renderViews(config, data) {
   });
   button.addEventListener('blur', () => show(false));
   button.addEventListener('click', event => {
-    if (event.pointerType === 'mouse') show(true);
+    if (event.pointerType === 'mouse' || (event.detail && matchMedia('(hover: hover)').matches)) show(true);
     else show(card.hidden);
   });
+  button.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    show(true);
+    map?.step(event.key === 'ArrowRight' ? 1 : -1);
+  });
+  // Preserve the button's focus while inspecting a city on a touchscreen.
+  card.addEventListener('pointerdown', event => event.preventDefault());
   document.addEventListener('pointerdown', event => {
     if (!card.hidden && !traffic.contains(event.target)) show(false);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') show(false);
+    if (!card.hidden && event.key === 'Escape') show(false);
   });
   traffic.hidden = false;
 }

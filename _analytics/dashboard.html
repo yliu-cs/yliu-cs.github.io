@@ -62,6 +62,27 @@ footer{font-size:13px;color:var(--muted);padding:0 0 30px}
   #plot{height:216px}table{font-size:12px}td,th{padding:10px 3px}
   nav .brand a{display:none}.title h1{font-size:32px}
 }
+.geo-layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(245px,1fr);gap:24px;margin:20px 0 14px}
+.atlas{background:var(--base);border:1px solid var(--rule);border-radius:11px;min-width:0;padding:14px}
+#world{display:block;width:100%;aspect-ratio:12/5;--land:color-mix(in srgb,var(--muted) 58%,var(--high));margin:18px 0 8px;cursor:crosshair}
+#world.zoomed{touch-action:none;cursor:grab}#world.zoomed:active{cursor:grabbing}
+#city-info{text-align:center;min-height:1.5em;color:var(--ink)}
+.places{min-width:0}
+#ranking{width:fit-content}
+#ranks{padding:0;margin:12px 0 0;max-height:300px;overflow:auto;list-style:none}
+#ranks li{padding:0 8px 0 0}
+#ranks button{position:relative;border:none;border-radius:4px;padding:7px 0 10px;min-height:0;width:100%;justify-content:space-between;font-size:13px;text-align:left}
+#ranks button:focus-visible{outline-offset:-2px}
+#ranks span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ranks strong{font-weight:600}
+#ranks i{position:absolute;left:0;bottom:5px;height:3px;background:var(--blue);border-radius:2px;opacity:.72}
+#clear-country{margin-top:9px;min-height:30px;padding:3px 8px;color:var(--blue);font-size:13px}
+@media(max-width:820px){
+  .geo-layout{grid-template-columns:1fr;gap:18px}
+  #geo .group button{padding-inline:8px}
+  .atlas{padding:10px}
+  #geo .actions{gap:6px}
+}
 </style>
 <header><nav>
 <div class="brand"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1.5 12Q12 -2 22.5 12Q12 26 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>Yang Liu <a href="https://yliu-cs.github.io/">yliu-cs.github.io ↗</a></div>
@@ -97,6 +118,43 @@ footer{font-size:13px;color:var(--muted);padding:0 0 30px}
 <div id="plot" tabindex="0" role="group" aria-label="Traffic chart. Use left and right arrows to explore dates."><svg width="100%" height="100%" aria-hidden="true"></svg><div id="tip" aria-live="polite" hidden></div></div>
 <p id="summary" class="sub"></p>
 </section>
+<section class="panel" id="geo">
+  <div class="row">
+    <h2>Visitor locations</h2>
+    <div class="actions">
+      <div class="group" id="scope" role="group" aria-label="Map date range">
+        <button data-value="period" aria-pressed="true">Selected dates</button><button data-value="all">All time</button>
+      </div>
+      <a class="button" id="geo-csv" download hidden>Export cities</a>
+    </div>
+  </div>
+  <p class="sub" id="coverage" role="status"></p>
+  <div id="geography" hidden>
+    <div class="geo-layout">
+      <div class="atlas">
+        <div class="row">
+          <div class="group" id="metric" role="group" aria-label="Map metric">
+            <button data-value="visitors" aria-pressed="true">Unique visitors</button><button data-value="views">Page views</button>
+          </div>
+          <div class="group">
+            <button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button>
+            <button id="fit" aria-label="Reset map">Reset</button>
+          </div>
+        </div>
+        <svg id="world" viewBox="-180 -86 360 150" tabindex="0" role="group" aria-label="City distribution. Use arrow keys to explore cities and plus or minus to zoom."></svg>
+        <p id="city-info" class="sub" aria-live="polite"></p>
+      </div>
+      <div class="places">
+        <div class="group" id="ranking" role="group" aria-label="Rank locations">
+          <button data-value="cities" aria-pressed="true">Cities</button><button data-value="countries">Countries</button>
+        </div>
+        <button id="clear-country" hidden></button>
+        <ol id="ranks"></ol>
+      </div>
+    </div>
+    <p id="geo-note" class="sub"></p>
+  </div>
+</section>
 <section class="panel">
 <div class="row"><h2>Breakdown</h2><small id="grouping"></small></div>
 <div class="scroll"><table><thead><tr><th scope="col">Period</th><th scope="col">Page views</th><th scope="col">Unique visitors</th></tr></thead><tbody></tbody></table></div>
@@ -104,7 +162,8 @@ footer{font-size:13px;color:var(--muted);padding:0 0 30px}
 <footer>Unique visitors are estimated by browser. Each browser counts once per interval. Clearing site data or changing devices can increase this estimate.</footer>
 </div>
 </main>
-<script nonce="NONCE_VALUE">
+<script type="module" nonce="NONCE_VALUE">
+/* VISITOR_MAP */
 const $ = selector => document.querySelector(selector);
 const number = n => n.toLocaleString('en-US');
 const day = 86400000;
@@ -170,6 +229,98 @@ function select(id,value){
   for(const b of $(id).children) b.setAttribute('aria-pressed',String(b.dataset.value===value));
 }
 const active=id=>$(id+' [aria-pressed="true"]').dataset.value;
+const map = createVisitorMap($('#world'), $('#city-info'), {
+  hint: 'Point to a city for details · Double-click to zoom',
+  empty: 'No mapped visits for this period'
+});
+let places, country, geoRequest, dates;
+function showPlaces() {
+  if (!places) return;
+  const metric = active('#metric');
+  const unit = metric === 'visitors' ? 'unique visitors' : 'page views';
+  const countries = new Map();
+  const cities = places.cities.filter(c => c[metric] > 0);
+  for (const row of cities) countries.set(row.country, (countries.get(row.country) || 0) + row[metric]);
+  if (!countries.has(country)) country = null;
+  const visible = country ? cities.filter(c => c.country === country) : cities;
+  const byCity = active('#ranking') === 'cities';
+  const rows = byCity ? visible.slice() : Array.from(countries, ([code,count]) => ({country:code,[metric]:count}));
+  rows.sort((a,b) => b[metric]-a[metric]);
+  map.set(visible, metric);
+  const clear = $('#clear-country');
+  clear.hidden = !country;
+  if (country) clear.textContent = countryName(country) + ' ×';
+  const list = $('#ranks');
+  list.replaceChildren();
+  list.scrollTop = 0;
+  rows.forEach((row,i) => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    const label = document.createElement('span');
+    label.textContent = byCity ? row.city + ', ' + row.country : countryName(row.country);
+    button.title = byCity ? [row.city,row.region,countryName(row.country)].filter(Boolean).join(', ') : 'Show cities in ' + label.textContent;
+    const value = document.createElement('strong');
+    value.textContent = number(row[metric]);
+    const bar = document.createElement('i');
+    bar.style.width = Math.max(.75,100 * row[metric]/rows[0][metric]) + '%';
+    button.append(label,value,bar);
+    button.onclick = () => {
+      if (byCity) map.focus(row);
+      else { country = row.country; select('#ranking','cities'); showPlaces(); }
+    };
+    item.append(button);
+    list.append(item);
+  });
+  if (!rows.length) list.textContent = 'No locations available';
+  const span = active('#scope') === 'all' ? 'All time' : dates.from + ' – ' + dates.to;
+  $('#coverage').textContent = [span,number(cities.length) + ' cities',number(countries.size) + ' countries and regions',
+    number(places[metric] - places.unknown[metric]) + ' mapped ' + unit].join(' · ');
+  $('#geo-note').textContent = 'Approximate locations from network addresses. ' +
+    (metric === 'visitors' ? 'Each browser is assigned to its first known city in this period. ' : 'Each view uses its own city. ') +
+    'Unknown location · ' + number(places.unknown[metric]) + ' ' + unit;
+}
+
+async function loadPlaces() {
+  if (!dates) return;
+  geoRequest?.abort();
+  const request = geoRequest = new AbortController();
+  const query = active('#scope') === 'all' ? 'scope=all' : new URLSearchParams(dates);
+  $('#geo-csv').hidden = true;
+  $('#coverage').textContent = 'Loading locations…';
+  try {
+    const response = await fetch('/admin/geography?' + query, {signal:request.signal});
+    if (response.status === 401) { location.replace('/admin'); return; }
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    if (request.signal.aborted) return;
+    places = result;
+    country = null;
+    $('#geography').hidden = false;
+    $('#geo-csv').href = '/admin/geography.csv?' + query;
+    $('#geo-csv').hidden = false;
+    showPlaces();
+  } catch {
+    if (request.signal.aborted) return;
+    $('#coverage').textContent = 'Locations unavailable. Try refreshing.';
+    $('#geography').hidden = true;
+  }
+}
+for (const id of ['#scope','#metric','#ranking']) {
+  $(id).onclick = event => {
+    if (!event.target.dataset.value) return;
+    select(id,event.target.dataset.value);
+    if (id === '#scope') loadPlaces();
+    else {
+      if (id === '#ranking') country = null;
+      showPlaces();
+    }
+  };
+}
+$('#clear-country').onclick = () => { country = null; showPlaces(); };
+$('#in').onclick = () => map.zoomBy(2);
+$('#out').onclick = () => map.zoomBy(.5);
+$('#fit').onclick = () => map.zoomBy(0);
+
 async function refresh(){
   controller?.abort();
   const request=controller=new AbortController();
@@ -202,6 +353,8 @@ async function refresh(){
     }
     $('#csv').href='/admin/export.csv?'+new URLSearchParams({from:data.from,to:data.to,unit:data.unit});
     $('#csv').hidden=false;$('#content').hidden=false;notice.textContent='';draw();
+    dates={from:data.from,to:data.to};
+    loadPlaces();
   }catch(error){
     if(request.signal.aborted)return;
     $('#content').hidden=true;

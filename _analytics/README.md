@@ -11,6 +11,35 @@ storage creates a new estimate. If persistent storage is unavailable, the site
 tries session storage, then a per-load ID. Refreshes within 30 seconds of a
 counted view are ignored for the same browser and calendar day.
 
+## Local preview
+
+Run `node _analytics/preview.mjs` from the repository root with Node 22.13+
+and open [the expanded card](http://127.0.0.1:4173/#visitors),
+[the collapsed footer](http://127.0.0.1:4173/#footer) or
+[the demo dashboard](http://127.0.0.1:4173/admin).
+The loopback server uses generated data in memory. It uses no production
+credentials. Only this demo serves the simulated dashboard without a login.
+The normal homepage continues to ignore visits to local copies.
+
+## City map
+
+The footer shows unique browsers today and all time. Hover, focus or tap to
+see page views and the map. The arrow keys explore individual cities. Select
+a clustered bubble again to cycle through its members. Escape dismisses the card.
+
+The Worker takes the approximate city from Cloudflare request metadata. It rounds
+coordinates to the nearest half degree. Missing locations still count toward the
+normal totals. A browser contributes once to its first known city, even after
+moving. A returning browser with no prior city may be assigned one on its next
+eligible visit. The public response includes up to 120 leading cities with at
+least three browsers each. The only published sizes are bands starting at
+3, 10, 50, 200 and 1,000. The map module is fetched on first use and never
+sends another analytics request.
+
+The dotted outline in `assets/visitor-map.js` is simplified from the public-domain
+[Natural Earth 1:110m land polygons](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/).
+Both views use the same equirectangular projection, cropped south of 64°S.
+
 ## Admin
 
 Open `https://stats.yliu-cs.fun/admin`. The password is a Worker secret.
@@ -21,12 +50,23 @@ Each weekly, monthly or selected-period visitor count deduplicates browser hashe
 across its dates. The per-browser daily rows are retained to support these queries.
 Deleting them also affects all-time deduplication.
 
+The authenticated locations panel and city CSV support the selected date range
+and all time. Each page view uses its own location. A browser contributes to
+its first known city within the selected dates. For this calculation the
+database retains a daily link between the hashed browser ID and its first known
+city. The dashboard reports unknowns separately, including pre-map history.
+Choosing a country narrows the city ranking and map. The city CSV covers the
+whole selected time period, with both metrics and an unknown row when applicable.
+
 ## Maintenance
 
 Run tests with `node --test _analytics/counts.test.mjs` from the project root.
 Use Wrangler 4 in this directory. Copy `wrangler.jsonc` to `wrangler.local.jsonc`
 and replace `DATABASE_ID` with the ID of the existing `yliu-visitor-db` database
 from `npx wrangler d1 list`. Keep the local configuration and all secrets out of Git.
+Apply the additive schema before deploying the map Worker. Refresh the local
+config from the template so Wrangler imports the shared map as text for the
+dashboard. Existing counts are preserved.
 
 ```sh
 npx wrangler d1 execute yliu-visitor-db --config wrangler.local.jsonc --remote --file=schema.sql

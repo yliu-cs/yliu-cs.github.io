@@ -55,15 +55,13 @@
   "newsLimit": 5,
   "views": {
     "endpoint": "https://stats.yliu-cs.fun/visit",
-    "label": "Views",
-    "description": "Page views · {today} today / {total} total",
-    "heading": "Visitor statistics",
-    "today": "Today",
-    "total": "Total",
-    "pages": "Page views",
-    "visitors": "Unique visitors",
-    "note": "Estimated by browser",
-    "updated": "Updated {time}"
+    "label": "Visitors",
+    "description": "Unique visitors · {today} today / {total} total",
+    "pages": "Page Views",
+    "pageDescription": "Page views · {today} today / {total} total",
+    "mapHint": "Cities with 3+ visitors",
+    "mapEmpty": "Cities appear after 3 unique visitors",
+    "mapKeys": "Use the arrow keys to explore visitor cities."
   },
   "citations": {
     "endpoint": "https://img.shields.io/badge/dynamic/xml.json",

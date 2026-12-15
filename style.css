@@ -923,8 +923,8 @@ footer {
   z-index: 2;
   right: 0;
   bottom: 100%;
-  width: min(19.5rem, 95vw - 44px);
-  padding: .9rem 1rem .8rem;
+  width: min(20rem, 95vw - 44px);
+  padding: .72rem .95rem .62rem;
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: .85rem;
@@ -942,30 +942,38 @@ footer {
   border-width: 0 1px 1px 0;
   rotate: 45deg;
 }
-#view-details table { width: 100%; border-collapse: collapse; text-align: right; }
-#view-details caption {
-  color: var(--ink);
-  font: 600 1.125rem/1.3 var(--serif);
-  text-align: left;
-  margin-bottom: .3rem;
-}
-#view-details th { padding: .2rem 0; font-weight: 450; }
-#view-details thead { font-size: .75rem; }
-#view-details tbody th { color: var(--text); text-align: left; }
-#view-details tbody td { color: var(--ink); font-weight: 600; padding-left: .35rem; }
-#view-details tbody tr:last-child td { color: var(--blue); }
-.view-note {
+.page-views {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  column-gap: .45rem;
-  border-top: 1px solid var(--rule);
-  margin-top: .55rem;
-  padding-top: .55rem;
+  gap: .5rem;
+  padding-bottom: .55rem;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.page-views > span:first-child {
+  font: 600 1.0625rem/1.1 var(--serif);
+  color: var(--ink);
+  padding-top: .22rem;
+}
+.page-views strong { font-weight: 600; color: var(--blue); margin-inline: .14rem; }
+.page-views strong:last-child { margin-right: 0; }
+.city-map {
+  --land: color-mix(in srgb, var(--sky) 22%, var(--muted) 43%);
+  margin: .52rem 0 0;
+}
+.city-map svg { width: 100%; aspect-ratio: 12 / 5; display: block; }
+.city-map figcaption {
+  text-align: center;
   font-size: .75rem;
+  margin-top: .45rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @media (max-width: 22rem) {
-  .views-label { display: none; }
+  .views { gap: .22rem; font-size: .75rem; }
   #view-details { padding: .75rem; }
 }
 

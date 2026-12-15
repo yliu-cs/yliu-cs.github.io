@@ -1,37 +1,9 @@
 // Run with node --test _analytics/counts.test.mjs (Node 22.13+).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
+import { database } from './local-db.mjs';
 import { counts, report, localDay, csv } from './counts.js';
-
-function database() {
-  const sql = new DatabaseSync(':memory:');
-  const schema = readFileSync(new URL('schema.sql', import.meta.url), 'utf8');
-  sql.exec(schema);
-  sql.exec(schema);
-  return {
-    prepare(text) {
-      return { bind: (...args) => () => {
-        const statement = sql.prepare(text.replaceAll(/\?(\d+)/g, ':p$1'));
-        const rows = /:p\d/.test(statement.sourceSQL)
-          ? statement.all(Object.fromEntries(args.map((v,i)=>['p'+(i+1),v]))) : statement.all(...args);
-        return { results: rows.map(row => ({ ...row })) };
-      }};
-    },
-    batch(items) {
-      sql.exec('BEGIN');
-      try {
-        const results = items.map(run => run());
-        sql.exec('COMMIT');
-        return results;
-      } catch (e) {
-        sql.exec('ROLLBACK');
-        throw e;
-      }
-    }
-  };
-}
+import { cityFromEdge, geography, geographyCsv } from './geography.js';
 
 test('repeat visits, multiple browsers and a timezone boundary', async () => {
   const db = database();
@@ -40,12 +12,12 @@ test('repeat visits, multiple browsers and a timezone boundary', async () => {
   assert.equal(localDay(now, 'Asia/Shanghai'), day);
   assert.equal(localDay(now+30000, 'Asia/Shanghai'), '2026-02-01');
   assert.equal(localDay(now+30000, 'America/New_York'), day);
-  assert.deepEqual(await counts(db, day, now), { today:0, total:0, todayUV:0, totalUV:0 });
+  assert.deepEqual(await counts(db, day, now), { cities:[], today:0, total:0, todayUV:0, totalUV:0 });
   await counts(db, day, now, 'a');
   await counts(db, day, now+1000, 'b');
-  assert.deepEqual(await counts(db, day, now+29999, 'a'), { today:2, total:2, todayUV:2, totalUV:2 });
-  assert.deepEqual(await counts(db, '2026-02-01', now+30000, 'a'), { today:1, total:3, todayUV:1, totalUV:2 });
-  assert.deepEqual(await counts(db, '2026-02-01', now+60000, 'a'), { today:2, total:4, todayUV:1, totalUV:2 });
+  assert.deepEqual(await counts(db, day, now+29999, 'a'), { cities:[], today:2, total:2, todayUV:2, totalUV:2 });
+  assert.deepEqual(await counts(db, '2026-02-01', now+30000, 'a'), { cities:[], today:1, total:3, todayUV:1, totalUV:2 });
+  assert.deepEqual(await counts(db, '2026-02-01', now+60000, 'a'), { cities:[], today:2, total:4, todayUV:1, totalUV:2 });
 });
 
 test('custom, weekly and monthly reports deduplicate browsers and fill gaps', async () => {
@@ -71,4 +43,57 @@ test('custom, weekly and monthly reports deduplicate browsers and fill gaps', as
   for(const invalid of ['unit=invalid','from=2026-01-32','to=2026-02-04','from=2024-01-01','from=2026-02-02&to=2026-02-01']) {
     assert.equal(await query(invalid), null);
   }
+});
+
+const city = cityFromEdge({ country:'CN', regionCode:'ZJ', city:'Hangzhou', latitude:'30.274', longitude:'120.153' });
+const other = cityFromEdge({ country:'JP', city:'Tokyo', latitude:35.68, longitude:139.69 });
+
+test('only real city metadata is accepted and coordinates are coarse', () => {
+  assert.deepEqual(city, { country:'CN', region:'ZJ', city:'Hangzhou', lat:30.5, lon:120 });
+  const valid = { country:'US', city:'Seattle', latitude:47, longitude:-122 };
+  for (const extra of [{country:'XX'}, {city:''}, {latitude:' '}, {longitude:null}, {latitude:92}, {longitude:181}]) {
+    assert.equal(cityFromEdge({...valid, ...extra}), null);
+  }
+  assert.equal(cityFromEdge(null), null);
+});
+
+test('public locations require three different visitors and only disclose bands', async () => {
+  const db = database(), day = '2026-12-01';
+  const hit = (tag, ms, place) => counts(db, day, ms, tag, place);
+  await hit('a', 0, city);
+  await hit('a', 12, other);
+  await hit('a', 50000, other);
+  assert.deepEqual((await hit('b', 0, city)).cities, []);
+  const data = await hit('c', 0, city);
+  assert.deepEqual(data.cities, [{ country:'CN', city:'Hangzhou', lat:30.5, lon:120, band:3 }]);
+  assert.deepEqual(await counts(db, day, 0), data);
+  for (let i=0; i<7; ++i) await hit(String(i), 0, city);
+  assert.equal((await counts(db, day, 0)).cities[0].band,10);
+  const geo = await geography(db, {all:true});
+  assert.deepEqual(geo.cities.map(c=>[c.city,c.visitors,c.views]), [['Hangzhou',10,10],['Tokyo',0,1]]);
+});
+
+test('first known city per interval, mobile browsers, missing locations, exported totals', async () => {
+  const db = database();
+  const a = '2026-11-26', b = '2026-11-27', c = '2026-11-28';
+  await counts(db,a,1,'old');
+  await counts(db,a,2,'old',city); // refresh must not assign a city
+  await counts(db,a,2,'unlocated');
+  await counts(db,b,3,'old',other);
+  await counts(db,c,4,'old',city);
+  await counts(db,c,5,'new',city);
+  const all = await geography(db,{all:true});
+  assert.deepEqual(all.unknown,{visitors:1,views:2});
+  assert.equal(all.visitors,3);
+  assert.equal(all.views,5);
+  const entire = await geography(db,{from:a,to:c});
+  assert.deepEqual(entire,all);
+  const selected = await geography(db,{from:c,to:c});
+  assert.deepEqual(selected.cities.map(c=>[c.city,c.visitors,c.views]),[['Hangzhou',2,2]]);
+  const historical = await geography(db,{from:a,to:a});
+  assert.deepEqual(historical.unknown,{visitors:2,views:2});
+  assert.deepEqual(historical.cities,[]);
+  assert.match(geographyCsv(all),/"CN","ZJ","Hangzhou",1,2/);
+  assert.match(geographyCsv(all),/Unknown,1,2/);
+  assert.doesNotMatch(geographyCsv(all),/old|unlocated|latitude/);
 });

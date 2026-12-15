@@ -14,5 +14,5 @@
     { "name": "ATTEMPTS", "namespace_id": "56102", "simple": { "limit": 6, "period": 60 } }
   ],
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
-  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.txt"], "fallthrough": true }]
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.txt", "**/visitor-map.js"], "fallthrough": true }]
 }

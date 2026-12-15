@@ -1,3 +1,5 @@
+import { locationWrites, publicCities } from './geography.js';
+
 // A day has one row per browser. The indexed existence check also covers
 // returning browsers on later days. D1 serializes each batch as one transaction.
 const increment = `
@@ -28,15 +30,20 @@ export function localDay(now, timeZone) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-export async function counts(db, day, now, tag) {
+export async function counts(db, day, now, tag, location) {
   const queries = [];
   if (tag) {
     const cutoff = now - 30_000;
+    if (location) queries.push(...locationWrites(db, day, tag, cutoff, location));
     queries.push(db.prepare(increment).bind(day, tag, cutoff),
       db.prepare(remember).bind(day, tag, now, cutoff));
   }
-  queries.push(db.prepare(read).bind(day));
-  return (await db.batch(queries)).at(-1).results[0];
+  queries.push(db.prepare(read).bind(day), db.prepare(publicCities));
+  const results = await db.batch(queries);
+  const cities = results.at(-1).results;
+  // Don't disclose the ordering of exact counts within a band.
+  cities.sort((a, b) => b.band - a.band || a.lon - b.lon || a.lat - b.lat);
+  return { ...results.at(-2).results[0], cities };
 }
 
 const dayMs = 86_400_000;
@@ -53,13 +60,20 @@ const grouping = {
   month: "date(day, 'start of month')"
 };
 
-export async function report(db, today, zone, search) {
+export function reportRange(today, search) {
   const from = search.get('from') ?? iso(Date.parse(today) - (search.get('days') === '7' ? 6 : 29) * dayMs);
   const to = search.get('to') ?? today;
   const unit = search.get('unit') ?? 'day';
   if (!validDate(from) || !validDate(to) || from < '2000-01-01' || to > today || from > to ||
       Date.parse(to) - Date.parse(from) >= 366 * dayMs || !Object.hasOwn(grouping, unit)) return null;
 
+  return { from, to, unit };
+}
+
+export async function report(db, today, zone, search) {
+  const range = reportRange(today, search);
+  if (!range) return null;
+  const { from, to, unit } = range;
   const group = grouping[unit];
   // Never add daily uniques together to compute weekly, monthly or range UV.
   const [daily, grouped, unique, all] = await db.batch([
