@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Homepage analytics · Yang Liu</title>
+<style nonce="NONCE_VALUE">
+:root{
+  --ink:light-dark(#162941,#eef5ff);--muted:light-dark(#51647a,#adc1d5);
+  --rule:light-dark(#d8e2eb,#324456);--paper:light-dark(#fff,#162333);--base:light-dark(#f4f7fa,#0e1924);
+  --blue:light-dark(#195ebf,#8dbfff);--teal:light-dark(#087b6d,#68d7be);--high:light-dark(#e8f2ff,#254365);
+  color:var(--ink);background:var(--base);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums
+}
+*{box-sizing:border-box}
+body,h1,h2,p,form{margin:0}
+main,nav{width:min(1120px,92%);margin:auto}
+header{background:var(--paper);border-bottom:1px solid var(--rule)}
+nav,.row,.actions,.brand,.group,.dates,.legend,.title,.control,form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,.row,.control,.title{justify-content:space-between}
+nav{padding:14px 0}.brand{font-weight:650;font-size:16px}.brand svg{color:var(--blue)}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,.button,input{border:1px solid var(--rule);border-radius:7px;font:inherit;color:inherit;background:var(--paper);padding:8px 13px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+input{padding:6px;min-width:0}button,.button{cursor:pointer;font-weight:550}
+button:hover,.button:hover{background:var(--high);text-decoration:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.primary{background:#185ab4;color:white;border-color:transparent}.primary:hover{background:#104b99}
+[hidden]{display:none!important}
+.title{margin:36px 0 22px}
+h1{font:normal clamp(31px,4vw,44px)/1.1 Georgia,serif;letter-spacing:-.035em}
+h2{font-size:18px;letter-spacing:-.02em}
+.sub,small,.dates,thead,.legend{color:var(--muted);font-size:13px}
+.sub{margin-top:7px}
+.group{gap:3px;background:var(--paper);padding:3px;border-radius:9px;border:1px solid var(--rule)}
+.group button{min-height:33px;padding:5px 12px;font-size:13px;border:0}
+[aria-pressed=true]{background:var(--high);color:var(--blue)}
+.dates{margin-top:14px}.dates label{display:grid;gap:4px}.dates button{align-self:end}
+.stats,.panel{background:var(--paper);border:1px solid var(--rule);border-radius:13px;margin:18px 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:22px 0}
+.stats div{padding:0 clamp(12px,2.5vw,30px);min-width:0}
+.stats div+div{border-left:1px solid var(--rule)}
+.stats strong{display:block;margin-top:7px;font-weight:570;font-size:clamp(23px,3vw,35px);letter-spacing:-.035em;line-height:1.15;overflow-wrap:anywhere}
+[data-color=blue]{color:var(--blue)}[data-color=teal]{color:var(--teal)}
+.panel{padding:clamp(14px,2.3vw,28px)}
+.legend{gap:18px;margin-top:12px}
+.legend span:before{display:inline-block;content:"";width:17px;border-top:3px solid var(--blue);margin-right:6px;vertical-align:middle}
+.legend span+span:before{border-top:3px dashed var(--teal)}
+#plot{position:relative;margin:14px 0 0;height:266px;touch-action:pan-y}
+#plot svg{display:block;overflow:visible}
+#tip{position:absolute;top:8px;pointer-events:none;background:var(--ink);color:var(--paper);padding:10px 13px;border-radius:8px;font-size:12px;white-space:pre-line;box-shadow:0 5px 22px #13284218}
+#summary{margin:10px 0 0}
+.scroll{max-height:355px;overflow:auto;margin-top:14px}
+table{border-collapse:collapse;text-align:right;width:100%;font-size:14px}
+th,td{padding:11px 6px;border-bottom:1px solid var(--rule);font-weight:450}
+thead th{position:sticky;top:0;background:var(--paper);font-weight:600}
+tr>:first-child{text-align:left}tbody tr:hover{background:var(--base)}
+footer{font-size:13px;color:var(--muted);padding:0 0 30px}
+#notice{padding-top:16px}#notice:empty{display:none}#notice[role=alert]{color:light-dark(#aa2830,#ffb7b7)}
+@media(max-width:720px){
+  .stats{grid-template-columns:repeat(2,1fr);row-gap:24px;padding:18px 0}
+  .stats div:nth-child(3){border:0}.title{margin-top:23px}.actions{margin-top:6px}
+  .control{gap:14px}.group button{padding-inline:10px}
+  #plot{height:216px}table{font-size:12px}td,th{padding:10px 3px}
+  nav .brand a{display:none}.title h1{font-size:32px}
+}
+</style>
+<header><nav>
+<div class="brand"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1.5 12Q12 -2 22.5 12Q12 26 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>Yang Liu <a href="https://yliu-cs.github.io/">yliu-cs.github.io ↗</a></div>
+<form action="/admin/logout" method="post"><button>Sign out</button></form>
+</nav></header>
+<main>
+<div class="title">
+<div><h1>Homepage analytics</h1><p class="sub" id="range"></p></div>
+<div class="actions"><button id="refresh">Refresh</button><a class="button primary" id="csv" hidden download><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export CSV</a></div>
+</div>
+<div class="control">
+<div class="group" id="period" role="group" aria-label="Date range">
+<button data-value="7">7 days</button><button data-value="30" aria-pressed="true">30 days</button><button data-value="custom">Custom</button>
+</div>
+<div class="group" id="unit" role="group" aria-label="Group by">
+<button data-value="day" aria-pressed="true">Daily</button><button data-value="week">Weekly</button><button data-value="month">Monthly</button>
+</div>
+</div>
+<form class="dates" id="dates" hidden>
+<label>From<input type="date" id="from" required></label><label>Through<input type="date" id="to" required></label><button>Apply</button>
+</form>
+<p id="notice" role="status">Loading analytics…</p>
+<div id="content" hidden>
+<div class="stats">
+<div><small>Page views</small><strong id="views" data-color="blue"></strong></div>
+<div><small>Unique visitors</small><strong id="visitors" data-color="teal"></strong></div>
+<div><small>All-time views</small><strong id="total"></strong></div>
+<div><small>All-time visitors</small><strong id="totalUV"></strong></div>
+</div>
+<section class="panel">
+<div class="row"><h2>Traffic over time</h2><small id="current"></small></div>
+<div class="legend"><span>Page views</span><span>Unique visitors</span></div>
+<div id="plot" tabindex="0" role="group" aria-label="Traffic chart. Use left and right arrows to explore dates."><svg width="100%" height="100%" aria-hidden="true"></svg><div id="tip" aria-live="polite" hidden></div></div>
+<p id="summary" class="sub"></p>
+</section>
+<section class="panel">
+<div class="row"><h2>Breakdown</h2><small id="grouping"></small></div>
+<div class="scroll"><table><thead><tr><th scope="col">Period</th><th scope="col">Page views</th><th scope="col">Unique visitors</th></tr></thead><tbody></tbody></table></div>
+</section>
+<footer>Unique visitors are estimated by browser. Each browser counts once per interval. Clearing site data or changing devices can increase this estimate.</footer>
+</div>
+</main>
+<script nonce="NONCE_VALUE">
+const $ = selector => document.querySelector(selector);
+const number = n => n.toLocaleString('en-US');
+const day = 86400000;
+const dateLabel = value => new Date(value).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const period = row => row.start === row.end ? row.start : row.start + ' – ' + row.end;
+const plot = $('#plot'), svg = $('#plot svg'), tip = $('#tip');
+let series = [], cursor = 0, controller;
+function draw(){
+  if(!series.length || !plot.clientWidth) return;
+  tip.hidden = true;
+  const w=plot.clientWidth, h=plot.clientHeight, x0=43, x1=w-18, y0=14, y1=h-32;
+  const max=Math.max(4,...series.map(row=>row.views));
+  const base=10**Math.floor(Math.log10(max/4));
+  const top=[1,2,2.5,5,10].map(n=>n*base*4).find(n=>n>=max);
+  const x=i=> series.length===1 ? (x1+x0)/2 : x0+(x1-x0)*i/(series.length-1);
+  const y=v=> y1-(y1-y0)*v/top;
+  svg.replaceChildren();
+  function mark(type,attrs,label){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',type);
+    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+    if(label!==undefined) node.textContent=label;
+    svg.append(node);
+    return node;
+  }
+  const text={fill:'var(--muted)','font-size':11};
+  for(let i=0;i<=4;i++){
+    const v=top*i/4;
+    mark('line',{x1:x0,x2:x1,y1:y(v),y2:y(v),stroke:'var(--rule)'});
+    mark('text',{...text,x:x0-9,y:y(v)+4,'text-anchor':'end'},v.toLocaleString('en-US',{notation:'compact'}));
+  }
+  const labels=Math.min(series.length,Math.max(2,Math.floor((x1-x0)/84)+1));
+  for(let i=0;i<labels;i++){
+    const j=labels===1 ? 0 : Math.round(i*(series.length-1)/(labels-1));
+    mark('text',{...text,x:x(j),y:h-7,'text-anchor':i===labels-1&&labels>1?'end':'middle'},dateLabel(series[j].start));
+  }
+  const points=key=>series.map((r,i)=>x(i)+','+y(r[key])).join(' ');
+  mark('polygon',{points:x(0)+','+y1+' '+points('views')+' '+x(series.length-1)+','+y1,fill:'var(--blue)',opacity:.065});
+  const colors={views:'var(--blue)',visitors:'var(--teal)'};
+  for(const key in colors){
+    mark('polyline',{points:points(key),fill:'none',stroke:colors[key],'stroke-width':key==='views'?2.8:2,'stroke-dasharray':key==='views'?'none':'6 4','stroke-linejoin':'round'});
+    if(series.length<=31) series.forEach((r,i)=>mark('circle',{cx:x(i),cy:y(r[key]),r:key==='views'?3.5:2,fill:colors[key]}));
+  }
+  const guide=mark('line',{y1:y0,y2:y1,stroke:'var(--muted)','stroke-dasharray':'3 3',visibility:'hidden'});
+  function inspect(i){
+    cursor=Math.min(series.length-1,Math.max(0,i));
+    const row=series[cursor];
+    tip.textContent=[period(row),number(row.views)+' views',number(row.visitors)+' unique visitors'].join('\n');
+    tip.hidden=false;
+    guide.setAttribute('x1',x(cursor)); guide.setAttribute('x2',x(cursor)); guide.setAttribute('visibility','visible');
+    tip.style.left=Math.max(0,Math.min(x(cursor)+(cursor>=series.length/2?-tip.offsetWidth-9:9),w-tip.offsetWidth))+'px';
+  }
+  const hide=()=>{tip.hidden=true;guide.setAttribute('visibility','hidden')};
+  plot.onpointermove=plot.onpointerdown=e=>inspect(Math.round((e.clientX-plot.getBoundingClientRect().left-x0)/(x1-x0)*(series.length-1)));
+  plot.onpointerleave=plot.onblur=hide;
+  plot.onfocus=()=>inspect(cursor);
+  plot.onkeydown=e=>{
+    if(e.key==='Escape')hide();
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();inspect(cursor+(e.key==='ArrowLeft'?-1:1))}
+  };
+}
+
+function select(id,value){
+  for(const b of $(id).children) b.setAttribute('aria-pressed',String(b.dataset.value===value));
+}
+const active=id=>$(id+' [aria-pressed="true"]').dataset.value;
+async function refresh(){
+  controller?.abort();
+  const request=controller=new AbortController();
+  const notice=$('#notice');
+  notice.setAttribute('role','status'); notice.textContent='Loading analytics…';
+  $('#csv').hidden=true;
+  const query=new URLSearchParams({unit:active('#unit')});
+  const n=active('#period');
+  if(n==='custom'){
+    query.set('from',$('#from').value);query.set('to',$('#to').value);
+  } else if(n==='7') query.set('days','7');
+  try{
+    const response=await fetch('/admin/report?'+query,{signal:request.signal});
+    if(response.status===401){location.replace('/admin');return}
+    if(response.status===400)throw new Error('Choose 1–366 days ending no later than today.');
+    if(!response.ok)throw new Error();
+    const data=await response.json();
+    if(request.signal.aborted)return;
+    series=data.series;cursor=series.length-1;
+    for(const id of ['views','visitors','total','totalUV']) $('#'+id).textContent=number(data[id]);
+    for(const id of ['from','to']) {$('#'+id).max=data.date;$('#'+id).value=data[id]}
+    $('#range').textContent=data.from+' – '+data.to+' · '+data.zone;
+    $('#current').textContent='Today · '+number(data.today)+' views / '+number(data.todayUV)+' unique visitors';
+    $('#summary').textContent=data.views ? 'Peak traffic · '+period(series.reduce((best,r)=>r.views>best.views?r:best)) : 'No recorded views in this period.';
+    $('#grouping').textContent={day:'By day',week:'Weeks start on Monday',month:'By calendar month'}[data.unit];
+    const body=$('tbody'); body.replaceChildren();
+    for(const row of [...series].reverse()){
+      const tr=body.insertRow();
+      for(const value of [period(row),number(row.views),number(row.visitors)])tr.insertCell().textContent=value;
+    }
+    $('#csv').href='/admin/export.csv?'+new URLSearchParams({from:data.from,to:data.to,unit:data.unit});
+    $('#csv').hidden=false;$('#content').hidden=false;notice.textContent='';draw();
+  }catch(error){
+    if(request.signal.aborted)return;
+    $('#content').hidden=true;
+    notice.setAttribute('role','alert');
+    notice.textContent=error.message.startsWith('Choose')?error.message:'Could not load analytics. Try refreshing.';
+  }
+}
+for (const group of ['#period','#unit']) {
+  $(group).onclick=e=>{
+    if(!e.target.dataset.value)return;
+    select(group,e.target.dataset.value);
+    $('#dates').hidden=active('#period')!=='custom';
+    if(group==='#period'&&!$('#dates').hidden){$('#from').focus();return}
+    refresh();
+  };
+}
+$('#dates').onsubmit=e=>{e.preventDefault();refresh()};
+$('#refresh').onclick=refresh;
+new ResizeObserver(draw).observe(plot);
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+refresh();
+</script>
+</html>

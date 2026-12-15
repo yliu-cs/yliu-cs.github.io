@@ -53,6 +53,18 @@
     "bibtex": { "label": "BibTeX", "icon": "quote" }
   },
   "newsLimit": 5,
+  "views": {
+    "endpoint": "https://stats.yliu-cs.fun/visit",
+    "label": "Views",
+    "description": "Page views · {today} today / {total} total",
+    "heading": "Visitor statistics",
+    "today": "Today",
+    "total": "Total",
+    "pages": "Page views",
+    "visitors": "Unique visitors",
+    "note": "Estimated by browser",
+    "updated": "Updated {time}"
+  },
   "citations": {
     "endpoint": "https://img.shields.io/badge/dynamic/xml.json",
     "query": "(//table[@id=\"gsc_rsb_st\"]//td[@class=\"gsc_rsb_std\"])[1]",

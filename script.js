@@ -376,6 +376,95 @@ function enableWechat(url, labels) {
   dialog.addEventListener('click', () => dialog.close());
 }
 
+function browserId() {
+  const key = 'homepage-visitor';
+  for (const name of ['localStorage', 'sessionStorage']) {
+    try {
+      const storage = window[name];
+      const saved = storage.getItem(key);
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved)) return saved;
+      const id = crypto.randomUUID();
+      storage.setItem(key, id);
+      return id;
+    } catch { /* Try session storage if persistent storage is unavailable. */ }
+  }
+  return crypto.randomUUID();
+}
+
+function renderViews(config, data) {
+  const { today, total, todayUV, totalUV, timeZone } = data;
+  const counts = [today, total, todayUV, totalUV];
+  if (!counts.every(n => Number.isSafeInteger(n) && n >= 0) ||
+      today > total || todayUV > today || totalUV > total || todayUV > totalUV) return;
+  const [daily, lifetime, dailyUV, lifetimeUV] = counts.map(n => n.toLocaleString(root.lang));
+  const time = new Intl.DateTimeFormat(root.lang, {
+    timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset'
+  }).format(new Date());
+  const traffic = $('.traffic');
+  const button = $('.views');
+  const card = $('#view-details');
+  const table = card.querySelector('table');
+  $('.views-label').textContent = config.label;
+  button.querySelector('strong').textContent = daily;
+  button.querySelector('strong:last-child').textContent = lifetime;
+  button.setAttribute('aria-label', config.description.replace('{today}', daily).replace('{total}', lifetime));
+  table.caption.textContent = config.heading;
+  const rows = [['', config.today, config.total], [config.pages, daily, lifetime], [config.visitors, dailyUV, lifetimeUV]];
+  rows.forEach((values, i) => values.forEach((value, j) => table.rows[i].cells[j].textContent = value));
+  $('.view-note').append(config.note, element('span', config.updated.replace('{time}', time)));
+
+  function show(open) {
+    card.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  }
+  traffic.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse') show(true);
+  });
+  traffic.addEventListener('pointerleave', event => {
+    if (event.pointerType === 'mouse' && !button.matches(':focus-visible')) show(false);
+  });
+  button.addEventListener('focus', () => {
+    if (button.matches(':focus-visible')) show(true);
+  });
+  button.addEventListener('blur', () => show(false));
+  button.addEventListener('click', event => {
+    if (event.pointerType === 'mouse') show(true);
+    else show(card.hidden);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!card.hidden && !traffic.contains(event.target)) show(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') show(false);
+  });
+  traffic.hidden = false;
+}
+
+async function showViews(config, homepage) {
+  // Only count the published homepage, including direct links to index.html.
+  const page = location.origin + location.pathname.replace(/\/index\.html$/, '/');
+  if (!config?.endpoint || page !== homepage) return;
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', () => showViews(config, homepage), { once: true });
+    return;
+  }
+
+  const controller = new AbortController();
+  // Cross-border requests can take several seconds. This never delays rendering.
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(config.endpoint, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+      body: browserId(), keepalive: true, signal: controller.signal
+    });
+    if (response.status === 200) renderViews(config, await response.json());
+  } catch {
+    // A blocked or slow request should leave the footer unchanged.
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function showMetric({ target, source, config, storageKey, initial, request, parse, format }) {
   if (!target || !config || !source) return;
   const badge = element('span', null, 'count');
@@ -1759,6 +1848,7 @@ async function loadPage(folder) {
   // The browser may have tried to follow a fragment while the content was still hidden.
   const target = document.getElementById(location.hash.slice(1));
   if (target?.matches('section, main')) target.scrollIntoView({ behavior: 'instant' });
+  showViews(ui.views, profile.site?.url);
 }
 
 function start(folder) {

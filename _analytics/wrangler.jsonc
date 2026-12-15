@@ -1,0 +1,18 @@
+{
+  "name": "yliu-visitor",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "stats.yliu-cs.fun", "custom_domain": true }],
+  "vars": { "TIME_ZONE": "Asia/Shanghai" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "yliu-visitor-db", "database_id": "DATABASE_ID" }
+  ],
+  "ratelimits": [
+    { "name": "REQUESTS", "namespace_id": "56101", "simple": { "limit": 90, "period": 60 } },
+    { "name": "ATTEMPTS", "namespace_id": "56102", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.txt"], "fallthrough": true }]
+}

@@ -79,6 +79,7 @@
       <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4m-7 4h3m4 0h.1M21 13v1"/>
     </symbol>
     <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M1.5 12C4 7.5 7.5 5 12 5s8 2.5 10.5 7C20 16.5 16.5 19 12 19S4 16.5 1.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C13.7 9 15 10.3 24 12c-9 1.7-10.3 3-12 12C10.3 15 9 13.7 0 12 9 10.3 10.3 9 12 0Z"/></symbol>
     <symbol id="announce" viewBox="0 0 24 24"><path d="M3 10v5h4l12 4V5L7 10H3Zm4 5 2 6h3l-2-5M7 10v5m15-5v4"/></symbol>
   </svg>
@@ -231,6 +232,23 @@
 
   <footer class="wrap" hidden>
     <span></span>
+    <div class="traffic" hidden>
+      <button class="views" type="button" aria-controls="view-details" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#eye"/></svg>
+        <span class="views-label"></span><strong></strong>/<strong></strong>
+      </button>
+      <div id="view-details" hidden>
+        <table>
+          <caption></caption>
+          <thead><tr><td></td><th scope="col"></th><th scope="col"></th></tr></thead>
+          <tbody>
+            <tr><th scope="row"></th><td></td><td></td></tr>
+            <tr><th scope="row"></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <div class="view-note"></div>
+      </div>
+    </div>
   </footer>
 
   <dialog class="wechat-dialog" id="wechat-code">
