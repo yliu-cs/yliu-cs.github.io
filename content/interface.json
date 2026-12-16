@@ -56,6 +56,7 @@
   "views": {
     "endpoint": "https://stats.yliu-cs.fun/visit",
     "label": "Visitors",
+    "saved": "Saved {time}",
     "description": "Unique visitors · {today} today / {total} total",
     "pages": "Page Views",
     "pageDescription": "Page views · {today} today / {total} total",

@@ -4,3 +4,6 @@ git-update.sh
 _analytics/.dev.vars*
 _analytics/.env*
 _analytics/wrangler.local.jsonc
+
+_analytics/node_modules/
+_site/

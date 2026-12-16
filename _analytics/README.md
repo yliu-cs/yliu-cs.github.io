@@ -1,7 +1,8 @@
 # Homepage analytics
 
-The site calls `POST /visit` once when the published homepage becomes visible.
-It sends a random browser UUID as plain text. The Worker stores a keyed hash in
+The site calls `POST /visit` when the published homepage becomes visible.
+It sends a browser UUID and a new page-load UUID separated by a dot as plain
+text. Old clients can still send just the browser UUID. The Worker stores a keyed hash in
 D1 with the date and the time of the last counted view. IPs are used by Cloudflare's
 rate limiter. The tables contain no raw IPs, user agents or browser UUIDs.
 
@@ -10,6 +11,43 @@ rate limiter. The tables contain no raw IPs, user agents or browser UUIDs.
 storage creates a new estimate. If persistent storage is unavailable, the site
 tries session storage, then a per-load ID. Refreshes within 30 seconds of a
 counted view are ignored for the same browser and calendar day.
+
+### Slow connections and retries
+
+The footer first renders the newest valid local cache or Pages snapshot. A
+clock and the time in the popover indicate saved data. After midnight in
+the reporting time zone, yesterday's daily counts are replaced by a dash.
+The live response replaces the numbers and map in place.
+
+Network failures, timeouts, server errors and invalid responses can retry
+after 3 and 10 seconds. The first attempt has an 8-second timeout and retries
+allow 12 seconds each. Rate limiting delays retries by a minute. An online
+event can restart a failed request. After an hour the tab uses a read-only
+refresh. Filtered visits and other permanent client errors stop retries.
+
+Retries reuse both IDs. In the same D1 batch as the counters, the Worker
+records a keyed hash for each page load, even one ignored by the 30-second
+filter. Replays return current data without changing PV, UV, cities or the
+last counted time. Each new request cleans up to 32 receipts older than a day.
+Unreachable clients may see a snapshot even when no visit could be recorded.
+
+### Publishing
+
+`.github/workflows/pages.yml` publishes changes to `main` through GitHub
+Pages. It also checks the public `GET /stats` endpoint at minute 23 of
+each hour. A scheduled run skips deployment if only the timestamp changes.
+The build reuses the last published snapshot if live data is unavailable,
+and stops before publishing if neither source is usable. Manual runs are
+available through GitHub Actions.
+
+The generated `_site/content/visitor-snapshot.json` contains only public
+fields. The build embeds a copy in `content/interface.json` to avoid a
+separate request. The workflow publishes a static artifact and does not
+write snapshot commits to the repository. Only the homepage, public assets,
+styles and content go into the artifact.
+
+Run `npm ci --prefix _analytics --ignore-scripts` and `npm run build --prefix _analytics`
+to build the release locally. A build only reads public aggregate data.
 
 ## Local preview
 
@@ -35,7 +73,8 @@ eligible visit. A city qualifies with its first distinct browser. The public
 response includes up to 120 leading cities in bands starting at 1, 3, 10,
 50, 200 and 1,000. The 1–2 band can reveal a single visitor's approximate
 city. A city with views but no attributed visitors stays off the public map.
-The map module is fetched on first use and never sends another analytics request.
+The production script includes the map code. The first hover draws the
+map without loading a separate script or sending another analytics request.
 
 The dotted outline in `assets/visitor-map.js` is simplified from the public-domain
 [Natural Earth 1:110m land polygons](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/).
@@ -61,7 +100,7 @@ whole selected time period, with both metrics and an unknown row when applicable
 
 ## Maintenance
 
-Run tests with `node --test _analytics/counts.test.mjs` from the project root.
+Run tests with `npm test --prefix _analytics` from the project root.
 Use Wrangler 4 in this directory. Copy `wrangler.jsonc` to `wrangler.local.jsonc`
 and replace `DATABASE_ID` with the ID of the existing `yliu-visitor-db` database
 from `npx wrangler d1 list`. Keep the local configuration and all secrets out of Git.

@@ -1,0 +1,12 @@
+{
+  "name": "yliu-homepage-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs",
+    "build": "node build-pages.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

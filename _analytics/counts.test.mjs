@@ -112,3 +112,31 @@ test('first known city per interval, mobile browsers, missing locations, exporte
   assert.match(geographyCsv(all),/Unknown,1,2/);
   assert.doesNotMatch(geographyCsv(all),/old|unlocated|latitude/);
 });
+
+test('a lost response can be retried after the refresh window and across midnight', async () => {
+  const db = database();
+  const first = '2026-12-15', next = '2026-12-16';
+  const original = await counts(db, first, 0, 'a', city, 'event-1');
+  await counts(db, first, 100, 'a', other, 'event-2');
+  // A retry of either the counted visit or the ignored refresh is read-only.
+  assert.deepEqual(await counts(db, first, 45_000, 'a', other, 'event-1'), original);
+  assert.deepEqual(await counts(db, first, 45_100, 'a', other, 'event-2'), original);
+  const after = await counts(db, next, 100_000, 'a', other, 'event-1');
+  assert.deepEqual([after.today,after.todayUV,after.total,after.totalUV],[0,0,1,1]);
+  const fresh = await counts(db, next, 100_001, 'a', other, 'event-3');
+  assert.deepEqual([fresh.today,fresh.todayUV,fresh.total,fresh.totalUV],[1,1,2,1]);
+  const geo = await geography(db,{all:true});
+  assert.deepEqual(geo.cities.map(c => [c.city,c.views,c.visitors]), [['Hangzhou',1,1],['Tokyo',1,0]]);
+});
+
+test('receipts expire with bounded cleanup and replay does not extend the refresh window', async () => {
+  const db = database(), day = '2026-12-01';
+  await counts(db,day,0,'a',null,'id1');
+  await counts(db,day,31_000,'a',city,'id1');
+  const current = await counts(db,day,32_000,'a',city,'id2');
+  assert.equal(current.total,2);
+  assert.equal(current.cities.length,1);
+  await counts(db,'2026-12-02',86_400_001,'a',null,'id3');
+  const rows = (await db.batch([db.prepare('SELECT receipt FROM homepage_receipts ORDER BY receipt')]))[0].results;
+  assert.deepEqual(rows,[{receipt:'id2'}, {receipt:'id3'}]);
+});

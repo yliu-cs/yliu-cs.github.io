@@ -391,56 +391,114 @@ function browserId() {
   return crypto.randomUUID();
 }
 
-function renderViews(config, data) {
+function validViews(data) {
+  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
+      !Number.isSafeInteger(data.checkedAt) || data.checkedAt <= 0 ||
+      data.checkedAt > Date.now() + 300000 || !Array.isArray(data.cities)) return false;
   const { today, total, todayUV, totalUV } = data;
-  const counts = [today, total, todayUV, totalUV];
-  if (!counts.every(n => Number.isSafeInteger(n) && n >= 0) ||
-      today > total || todayUV > today || totalUV > total || todayUV > totalUV) return;
-  const [daily, lifetime, dailyUV, lifetimeUV] = counts.map(n => n.toLocaleString(root.lang));
+  if (![today, total, todayUV, totalUV].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      today > total || todayUV > today || totalUV > total || todayUV > totalUV) return false;
+  try {
+    return viewDay(data, data.checkedAt) === data.date;
+  } catch { return false; }
+}
+
+function viewDay(data, time = Date.now()) {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: data.timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(time);
+}
+
+// Bind interactions once. Replacing a snapshot must not reset focus or close the popover.
+function viewDisplay(config) {
   const traffic = $('.traffic');
   const button = $('.views');
   const card = $('#view-details');
   const pages = card.querySelector('.page-views');
   const figure = card.querySelector('figure');
-  const visitors = config.description.replace('{today}', dailyUV).replace('{total}', lifetimeUV);
-  const pageViews = config.pageDescription.replace('{today}', daily).replace('{total}', lifetime);
-  $('.views-label').textContent = config.label;
-  button.querySelector('strong').textContent = dailyUV;
-  button.querySelector('strong:last-child').textContent = lifetimeUV;
-  button.setAttribute('aria-label', visitors);
-  pages.firstElementChild.textContent = config.pages;
-  pages.querySelector('strong').textContent = daily;
-  pages.querySelector('strong:last-child').textContent = lifetime;
-  pages.setAttribute('role', 'group');
-  pages.setAttribute('aria-label', pageViews);
-
-  // Only the local map renderer is lazy-loaded. No new analytics request on hover.
-  let map, loading = false;
-  const cities = Array.isArray(data.cities) ? data.cities : [];
   const caption = figure.querySelector('figcaption');
-  caption.textContent = cities.length ? config.mapHint : config.mapEmpty;
+  const saved = element('time', null, 'view-saved');
+  card.append(saved);
+  $('.views-label').textContent = config.label;
+  pages.firstElementChild.textContent = config.pages;
+  pages.setAttribute('role', 'group');
+  let map, loading, cities = [], visitors, pageViews, current, fromCache, rollover;
+
+  // esbuild includes the module in script.js. Defer only the rendering work.
   async function loadMap() {
+    if (map || loading) return;
     loading = true;
     try {
       const { createVisitorMap } = await import('./assets/visitor-map.js');
       map = createVisitorMap(figure.querySelector('svg'), caption, {
         mini: true, hint: config.mapHint, empty: config.mapEmpty
       });
+      figure.hidden = false;
       map.set(cities);
     } catch {
+      map = null;
       figure.hidden = true;
+    } finally {
+      loading = false;
     }
   }
+
+  function label() {
+    const parts = [visitors];
+    if (fromCache) parts.push(saved.textContent);
+    if (!card.hidden) {
+      parts.push(pageViews);
+      if (cities.length) parts.push(config.mapKeys);
+    }
+    button.setAttribute('aria-label', parts.join('. '));
+  }
+
+  function update(data, cached) {
+    current = data;
+    const today = viewDay(data) === data.date;
+    fromCache = cached || !today;
+    const format = n => n.toLocaleString(root.lang);
+    const daily = today ? format(data.today) : '—';
+    const dailyUV = today ? format(data.todayUV) : '—';
+    const lifetime = format(data.total), lifetimeUV = format(data.totalUV);
+    visitors = config.description.replace('{today}', dailyUV).replace('{total}', lifetimeUV);
+    pageViews = config.pageDescription.replace('{today}', daily).replace('{total}', lifetime);
+    button.querySelector('strong').textContent = dailyUV;
+    button.querySelector('strong:last-child').textContent = lifetimeUV;
+    pages.querySelector('strong').textContent = daily;
+    pages.querySelector('strong:last-child').textContent = lifetime;
+    pages.setAttribute('aria-label', pageViews);
+    button.querySelector('use').setAttribute('href', fromCache ? '#clock' : '#eye');
+    saved.hidden = !fromCache;
+    if (fromCache) {
+      saved.dateTime = new Date(data.checkedAt).toISOString();
+      const when = new Intl.DateTimeFormat(root.lang, {
+        timeZone: data.timeZone, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+        hourCycle: 'h23', timeZoneName: 'short'
+      }).format(data.checkedAt);
+      saved.textContent = (config.saved || 'Saved {time}').replace('{time}', when);
+    }
+    cities = data.cities;
+    if (map) map.set(cities);
+    else caption.textContent = cities.length ? config.mapHint : config.mapEmpty;
+    label();
+    traffic.hidden = false;
+    clearInterval(rollover);
+    if (today) {
+      rollover = setInterval(() => {
+        if (viewDay(current) !== current.date) update(current, true);
+      }, 60000);
+    }
+  }
+
   function show(open) {
     card.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     if (open) {
-      button.setAttribute('aria-label', [visitors, pageViews, cities.length ? config.mapKeys : ''].join('. '));
-      if (!loading) loadMap();
-    } else {
-      button.setAttribute('aria-label', visitors);
-      map?.clear();
-    }
+      if (current && viewDay(current) !== current.date) update(current, true);
+      loadMap();
+    } else map?.clear();
+    label();
   }
   traffic.addEventListener('pointerenter', event => {
     if (event.pointerType === 'mouse') show(true);
@@ -470,32 +528,94 @@ function renderViews(config, data) {
   document.addEventListener('keydown', event => {
     if (!card.hidden && event.key === 'Escape') show(false);
   });
-  traffic.hidden = false;
+  return update;
 }
 
-async function showViews(config, homepage) {
+function showViews(config, homepage) {
   // Only count the published homepage, including direct links to index.html.
   const page = location.origin + location.pathname.replace(/\/index\.html$/, '/');
   if (!config?.endpoint || page !== homepage) return;
-  if (document.hidden) {
-    document.addEventListener('visibilitychange', () => showViews(config, homepage), { once: true });
-    return;
+
+  const display = viewDisplay(config);
+  const key = 'homepage-views:' + config.endpoint;
+  let snapshot = validViews(config.snapshot) ? config.snapshot : null;
+  try {
+    const cached = JSON.parse(localStorage.getItem(key));
+    if (validViews(cached) && (!snapshot || cached.checkedAt > snapshot.checkedAt)) snapshot = cached;
+  } catch { /* Storage may be unavailable or corrupt. */ }
+  if (snapshot) display(snapshot, true);
+
+  // One ID for this load, including retries after timeouts and offline periods.
+  let body, started, timer, busy = false, done = false, deferred = false, retries = 0;
+  const delays = [3000, 10000];
+  function finish() {
+    done = true;
+    clearTimeout(timer);
+    window.removeEventListener('online', online);
+    document.removeEventListener('visibilitychange', visible);
   }
 
-  const controller = new AbortController();
-  // Cross-border requests can take several seconds. This never delays rendering.
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  try {
-    const response = await fetch(config.endpoint, {
-      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-      body: browserId(), keepalive: true, signal: controller.signal
-    });
-    if (response.status === 200) renderViews(config, await response.json());
-  } catch {
-    // A blocked or slow request should leave the footer unchanged.
-  } finally {
-    clearTimeout(timeout);
+  async function attempt() {
+    if (busy || done) return;
+    if (document.hidden || navigator.onLine === false) {
+      deferred = true;
+      return;
+    }
+    deferred = false;
+    busy = true;
+    clearTimeout(timer);
+    timer = null;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), retries ? 12000 : 8000);
+    let backoff = 0;
+    try {
+      if (!started) {
+        started = Date.now();
+        body = browserId() + '.' + crypto.randomUUID();
+      }
+      // An old tab coming back online should only read, never re-submit an expired event.
+      const post = body && Date.now() - started < 3600000;
+      const response = await fetch(post ? config.endpoint : new URL('stats', new URL(config.endpoint, location.href)), {
+        method: post ? 'POST' : 'GET', body: post ? body : undefined,
+        credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, signal: controller.signal
+      });
+      if (response.status === 429) backoff = 60000;
+      else if (response.status === 200) {
+        const data = await response.json();
+        data.checkedAt ??= Date.now();
+        if (validViews(data)) {
+          display(data, false);
+          finish();
+          try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* Session only. */ }
+          return;
+        }
+      } else if (response.status < 500 && response.status !== 408) {
+        // A filtered visit or a rejected request must not be replayed.
+        finish();
+        return;
+      }
+    } catch { /* Keep the most recent usable data while the network recovers. */ }
+    finally {
+      clearTimeout(timeout);
+      busy = false;
+    }
+
+    if (retries < delays.length) {
+      timer = setTimeout(() => { timer = null; attempt(); }, Math.max(delays[retries++], backoff));
+    }
   }
+  function visible() {
+    if (!document.hidden && deferred) attempt();
+  }
+  function online() {
+    if (!busy && !done) {
+      retries = 0;
+      attempt();
+    }
+  }
+  window.addEventListener('online', online);
+  document.addEventListener('visibilitychange', visible);
+  attempt();
 }
 
 function showMetric({ target, source, config, storageKey, initial, request, parse, format }) {

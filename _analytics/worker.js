@@ -132,7 +132,7 @@ async function publicApi(request, env, path, time, ip) {
   if (!ip) return fail(403);
   if (!(await env.REQUESTS.limit({ key: ip })).success) return fail(429);
 
-  let tag;
+  let tag, receipt;
   if (visit) {
     const ua = request.headers.get('user-agent');
     const purpose = request.headers.get('sec-purpose') || request.headers.get('purpose') || '';
@@ -141,13 +141,15 @@ async function publicApi(request, env, path, time, ip) {
     if (!ua || AUTOMATION.test(ua) || /prefetch|prerender/i.test(purpose) || (dest && dest !== 'empty') ||
         bot?.verifiedBot || bot?.score === 1) return fail(204);
     if (!/^text\/plain(?:;|$)/i.test(request.headers.get('content-type') || '')) return fail(415);
-    const id = await bodyText(request, 36);
-    if (!BROWSER_ID.test(id)) return fail(400);
+    // Older cached pages still send the single browser UUID.
+    const [id, visitId] = (await bodyText(request, 73)).split('.');
+    if (!BROWSER_ID.test(id) || (visitId !== undefined && !BROWSER_ID.test(visitId))) return fail(400);
     if (!env.VISITOR_KEY) return fail(503);
     tag = (await sign(env.VISITOR_KEY, 'browser:' + id.toLowerCase())).slice(0, 32);
+    if (visitId) receipt = (await sign(env.VISITOR_KEY, 'visit:' + tag + ':' + visitId.toLowerCase())).slice(0, 32);
   }
-  const data = await counts(env.DB, time.day, time.now, tag, tag && cityFromEdge(request.cf));
-  return Response.json({ date: time.day, timeZone: time.zone, ...data }, { headers: cors });
+  const data = await counts(env.DB, time.day, time.now, tag, tag && cityFromEdge(request.cf), receipt);
+  return Response.json({ date: time.day, timeZone: time.zone, checkedAt: time.now, ...data }, { headers: cors });
 }
 
 export default {

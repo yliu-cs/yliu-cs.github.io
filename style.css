@@ -916,6 +916,14 @@ footer {
   white-space: nowrap;
 }
 .views .icon { color: var(--blue); }
+.views .icon:has([href="#clock"]) { color: var(--muted); }
+.view-saved {
+  display: block;
+  margin-top: .3rem;
+  text-align: center;
+  font-size: .72rem;
+  color: var(--muted);
+}
 .views strong { font-weight: 550; color: var(--text); }
 .views[aria-expanded=true] strong { color: var(--blue); }
 #view-details {

@@ -16,17 +16,17 @@ export function cityFromEdge(cf) {
 
 // Use the same pre-update deduplication test as the main counter. D1 commits
 // all three statements and the main counter together before returning data.
-export function locationWrites(db, day, tag, cutoff, location) {
+export function locationWrites(db, day, tag, cutoff, location, receipt) {
   const { country, region, city, lat, lon } = location;
   const accepted = `NOT EXISTS (
     SELECT 1 FROM homepage_seen WHERE day = ?1 AND tag = ?2 AND last_ms > ?3
-  )`;
+  ) AND NOT EXISTS (SELECT 1 FROM homepage_receipts WHERE receipt = ?7)`;
   const place = `FROM homepage_places
     WHERE country = ?4 AND region = ?5 AND city = ?6 AND ${accepted}`;
-  const args = [day, tag, cutoff, country, region, city];
+  const args = [day, tag, cutoff, country, region, city, receipt];
   return [
     db.prepare(`INSERT INTO homepage_places (country, region, city, lat, lon, visitors, views)
-      SELECT ?4, ?5, ?6, ?7, ?8,
+      SELECT ?4, ?5, ?6, ?8, ?9,
         NOT EXISTS (SELECT 1 FROM homepage_place_first WHERE tag = ?2), 1
       WHERE ${accepted}
       ON CONFLICT(country, region, city) DO UPDATE SET

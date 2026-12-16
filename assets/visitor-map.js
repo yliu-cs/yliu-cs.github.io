@@ -17,9 +17,9 @@ function mark(parent, tag, attributes) {
   return node;
 }
 
-const regions = new Intl.DisplayNames(['en'], { type: 'region' });
+const regions = Intl.DisplayNames && new Intl.DisplayNames(['en'], { type: 'region' });
 export function countryName(code) {
-  return regions.of(code) || code;
+  return regions?.of(code) || code;
 }
 
 export function createVisitorMap(svg, caption, { mini = false, hint, empty }) {

@@ -43,3 +43,10 @@ CREATE TABLE IF NOT EXISTS homepage_place_first (
   PRIMARY KEY (day, tag)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS homepage_first_browser ON homepage_place_first(tag, day);
+
+-- Short-lived, keyed page-load identifiers. A retried visit can cross midnight.
+CREATE TABLE IF NOT EXISTS homepage_receipts (
+  receipt TEXT PRIMARY KEY,
+  received_ms INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS homepage_receipt_time ON homepage_receipts(received_ms);

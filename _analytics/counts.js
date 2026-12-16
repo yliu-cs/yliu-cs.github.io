@@ -9,12 +9,14 @@ const increment = `
     ELSE s.tag IS NULL END
   FROM (SELECT ?1 AS bucket UNION ALL SELECT 'all')
   LEFT JOIN homepage_seen AS s ON s.day = ?1 AND s.tag = ?2
-  WHERE s.last_ms IS NULL OR s.last_ms <= ?3
+  WHERE (s.last_ms IS NULL OR s.last_ms <= ?3)
+    AND NOT EXISTS (SELECT 1 FROM homepage_receipts WHERE receipt = ?4)
   ON CONFLICT(day) DO UPDATE SET
     views = views + 1, visitors = visitors + excluded.visitors`;
 
 const remember = `
-  INSERT INTO homepage_seen (day, tag, last_ms) VALUES (?1, ?2, ?3)
+  INSERT INTO homepage_seen (day, tag, last_ms) SELECT ?1, ?2, ?3
+  WHERE NOT EXISTS (SELECT 1 FROM homepage_receipts WHERE receipt = ?5)
   ON CONFLICT(day, tag) DO UPDATE SET last_ms = excluded.last_ms
   WHERE last_ms <= ?4`;
 
@@ -30,13 +32,22 @@ export function localDay(now, timeZone) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-export async function counts(db, day, now, tag, location) {
+export async function counts(db, day, now, tag, location, receipt = null) {
   const queries = [];
   if (tag) {
     const cutoff = now - 30_000;
-    if (location) queries.push(...locationWrites(db, day, tag, cutoff, location));
-    queries.push(db.prepare(increment).bind(day, tag, cutoff),
-      db.prepare(remember).bind(day, tag, now, cutoff));
+    if (location) queries.push(...locationWrites(db, day, tag, cutoff, location, receipt));
+    queries.push(db.prepare(increment).bind(day, tag, cutoff, receipt),
+      db.prepare(remember).bind(day, tag, now, cutoff, receipt));
+    if (receipt) {
+      // Record even a suppressed refresh. Its retry must not count after 30 seconds.
+      queries.push(
+        db.prepare('INSERT OR IGNORE INTO homepage_receipts VALUES (?, ?)').bind(receipt, now),
+        db.prepare(`DELETE FROM homepage_receipts WHERE receipt IN (
+          SELECT receipt FROM homepage_receipts WHERE received_ms < ? ORDER BY received_ms LIMIT 32
+        )`).bind(now - 86_400_000)
+      );
+    }
   }
   queries.push(db.prepare(read).bind(day), db.prepare(publicCities));
   const results = await db.batch(queries);
