@@ -1,8 +1,10 @@
 import { appendFile, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { snapshot, chooseSnapshot } from './snapshot.mjs';
+import { renderHomepage } from './homepage.mjs';
 
-process.chdir(new URL('..', import.meta.url).pathname);
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const ui = JSON.parse(await readFile('content/interface.json', 'utf8'));
 const profile = JSON.parse(await readFile('content/profile.json', 'utf8'));
 const site = new URL(profile.site.url);
@@ -43,13 +45,20 @@ if (!publish) {
   await mkdir('_site', { recursive: true });
   await cp('assets', '_site/assets', { recursive: true });
   await cp('content', '_site/content', { recursive: true });
-  await copyFile('index.html', '_site/index.html');
   await copyFile('style.css', '_site/style.css');
   await writeFile('_site/content/visitor-snapshot.json', JSON.stringify(selected) + '\n');
   // interface.json already participates in the page render. No second fetch for the fallback.
   ui.views.snapshot = selected;
   await writeFile('_site/content/interface.json', JSON.stringify(ui) + '\n');
+  const html = await renderHomepage(await readFile('index.html', 'utf8'),
+    name => readFile('_site/content/' + name, 'utf8'));
+  // A new HTML manifest needs its matching renderer, even with warm browser caches.
+  const version = process.env.GITHUB_SHA?.slice(0, 12);
+  await writeFile('_site/index.html', version
+    ? html.replace(/((?:src|href)="(?:script\.js|style\.css))"/g, `$1?v=${version}"`)
+    : html);
   const bundle = await build({
+    absWorkingDir: process.cwd(),
     entryPoints: ['script.js'], outfile: '_site/script.js', format: 'iife', platform: 'browser',
     target: 'es2020', bundle: true, splitting: false, metafile: true, charset: 'utf8',
     minifyWhitespace: true, minifySyntax: true

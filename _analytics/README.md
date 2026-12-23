@@ -41,8 +41,10 @@ and stops before publishing if neither source is usable. Manual runs are
 available through GitHub Actions.
 
 The generated `_site/content/visitor-snapshot.json` contains only public
-fields. The build embeds a copy in `content/interface.json` to avoid a
-separate request. The workflow publishes a static artifact and does not
+fields. The build embeds a copy in `content/interface.json`, then inlines
+the files listed in the homepage's `page-content` manifest into the published
+HTML. Source previews still read the individual Markdown and JSON files.
+The workflow publishes a static artifact and does not
 write snapshot commits to the repository. Only the homepage, public assets,
 styles and content go into the artifact.
 

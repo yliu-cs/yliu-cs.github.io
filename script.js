@@ -7,6 +7,8 @@ async function readContent(name, folder) {
   let text;
   if (folder) {
     text = await folder.get(name).text();
+  } else if (name in pageContent) {
+    text = pageContent[name];
   } else {
     const response = await contentRequests.get(name);
     if (!response?.ok) throw new Error(response?.statusText || name);
@@ -228,6 +230,12 @@ function renderGroups(section, markdown) {
       for (const entry of listItems(body)) {
         const item = element('li');
         item.append(inline(entry));
+        const conference = item.querySelector('strong')?.textContent;
+        if (conference) {
+          for (const year of item.querySelectorAll('a')) {
+            year.setAttribute('aria-label', conference + ' ' + year.textContent);
+          }
+        }
         list.append(item);
       }
     }
@@ -251,7 +259,9 @@ function renderPapers(publications, name, definitions) {
     const venue = element('div', paper.venue, 'venue');
     venue.append(' ', element('time', paper.year));
     if (paper.note) venue.append(' ', element('em', paper.note));
-    const title = element('h3', paper.title.trim());
+    const title = element('h3');
+    const primary = paper.links?.homepage || paper.links?.doi || paper.links?.arxiv;
+    title.append(link(paper.title.trim(), primary));
     const authors = element('p');
     // Keep each name, contribution mark and following comma on the same line.
     const names = paper.authors.split(/,\s+/);
@@ -267,6 +277,9 @@ function renderPapers(publications, name, definitions) {
     row.append(venue, title, authors);
     const resources = element('div', null, 'resources');
     addLinks(resources, paper.links, definitions);
+    for (const resource of resources.children) {
+      resource.setAttribute('aria-label', resource.textContent + ' · ' + title.textContent);
+    }
     if (resources.childElementCount) row.append(resources);
     list.append(row);
   }
@@ -1838,6 +1851,8 @@ function enableControls(ui) {
   const searchBox = $('#lookup');
   const query = $('#lookup input');
   const result = $('.result');
+  const status = result.querySelector('[role="status"]');
+  const reset = result.querySelector('button');
   const url = new URL(location.href);
   let firstOnly = url.searchParams.get('author') === 'first';
   query.value = url.searchParams.get('q') || '';
@@ -1877,16 +1892,26 @@ function enableControls(ui) {
     cancelShifts();
     textMotion.finish(list);
     const terms = [...new Set(query.value.toLowerCase().match(/\S+/g))];
-    let count = 0;
+    let all = 0, first = 0;
     for (const paper of papers) {
-      paper.row.hidden = (firstOnly && !paper.first) || !terms.every(term => paper.text.includes(term));
-      if (!paper.row.hidden) count++;
+      const match = terms.every(term => paper.text.includes(term));
+      if (match) {
+        all++;
+        if (paper.first) first++;
+      }
+      paper.row.hidden = !match || (firstOnly && !paper.first);
     }
+    for (const button of filters) {
+      button.querySelector('span').textContent = button.dataset.filter === 'first' ? first : all;
+    }
+    const count = firstOnly ? first : all;
     placeSketches();
     highlightMatches(papers, terms);
     $('.note').hidden = !papers.some(paper => !paper.row.hidden && paper.shared);
-    result.textContent = !count ? labels.noResults
-      : query.value.trim() || firstOnly ? (count === 1 ? labels.oneResult : labels.results).replace('{count}', count) : '';
+    result.hidden = !terms.length && !firstOnly && count > 0;
+    reset.hidden = count > 0 || !papers.length;
+    status.textContent = result.hidden ? '' : !count ? labels.noResults
+      : (count === 1 ? labels.oneResult : labels.results).replace('{count}', count);
     const next = new URL(location.href);
     if (firstOnly) next.searchParams.set('author', 'first');
     else next.searchParams.delete('author');
@@ -1931,12 +1956,18 @@ function enableControls(ui) {
   }
   filterBar.setAttribute('aria-label', labels.filter);
   find.setAttribute('aria-label', labels.search);
-  query.setAttribute('aria-label', labels.searchHint);
+  query.setAttribute('aria-label', labels.search);
   query.placeholder = labels.searchHint;
   filterBar.hidden = false;
+  for (const button of filters) button.append(' ', element('span'));
   if (query.value) showSearch(true, true);
   selectFilter(firstOnly);
   filters.forEach(button => button.addEventListener('click', () => selectFilter(button.dataset.filter === 'first')));
+  reset.addEventListener('click', () => {
+    query.value = '';
+    selectFilter(false);
+    (searchBox.hidden ? filters[0] : query).focus({ preventScroll: true });
+  });
   find.addEventListener('click', () => showSearch(searchBox.hidden));
   query.addEventListener('input', applyFilters);
   query.addEventListener('keydown', event => {
@@ -2011,7 +2042,7 @@ function start(folder) {
   });
 }
 
-if (location.protocol === 'file:') {
+if (location.protocol === 'file:' && !pageContent[contentFiles.profile]) {
   // Browsers isolate file: URLs. Read only the selected local content, without uploading it.
   $('#status label').hidden = false;
   $('#status input').addEventListener('change', event => {

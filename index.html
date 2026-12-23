@@ -22,27 +22,31 @@
   <link rel="preload" href="assets/fonts/newsreader-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/newsreader-semibold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/newsreader-medium-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="application/json" id="page-content">
+    { "files": {
+      "ui": "interface.json",
+      "profile": "profile.json",
+      "about": "biography.md",
+      "news": "news.md",
+      "publications": "publications.json",
+      "experience": "experience.md",
+      "awards": "awards.md",
+      "services": "services.md"
+    } }
+  </script>
   <script>
-    // Start the content requests alongside the fonts, before the deferred renderer runs.
-    const contentFiles = {
-      ui: 'interface.json',
-      profile: 'profile.json',
-      about: 'biography.md',
-      news: 'news.md',
-      publications: 'publications.json',
-      experience: 'experience.md',
-      awards: 'awards.md',
-      services: 'services.md'
-    };
+    // Pages embeds the files here. Source previews still load them directly.
+    const { files: contentFiles, data: pageContent = {} } = JSON.parse(document.getElementById('page-content').textContent);
     const contentRequests = new Map();
     if (location.protocol !== 'file:') {
       for (const name of Object.values(contentFiles)) {
+        if (name in pageContent) continue;
         // Revalidate each visit. The renderer handles failures one section at a time.
         contentRequests.set(name, fetch('content/' + name, { cache: 'no-cache' }).catch(() => null));
       }
     }
   </script>
-  <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
   <a class="skip" href="#main" data-label="skip" hidden></a>
@@ -183,7 +187,10 @@
           <svg class="icon" aria-hidden="true"><use href="#search"/></svg>
           <input type="search" name="q" autocomplete="off" spellcheck="false">
         </div>
-        <div class="result" role="status"></div>
+        <div class="result" hidden>
+          <span role="status"></span>
+          <button type="button" data-label="resetFilters" hidden></button>
+        </div>
         <div class="papers"></div>
         <p class="note" data-label="contribution" hidden></p>
       </section>
