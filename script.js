@@ -260,7 +260,7 @@ function renderPapers(publications, name, definitions) {
     venue.append(' ', element('time', paper.year));
     if (paper.note) venue.append(' ', element('em', paper.note));
     const title = element('h3');
-    const primary = paper.links?.homepage || paper.links?.doi || paper.links?.arxiv;
+    const primary = paper.links?.homepage || paper.links?.doi || paper.links?.paper || paper.links?.arxiv;
     title.append(link(paper.title.trim(), primary));
     const authors = element('p');
     // Keep each name, contribution mark and following comma on the same line.

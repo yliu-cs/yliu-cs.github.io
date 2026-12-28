@@ -47,8 +47,9 @@
     "googleScholar": { "label": "Google Scholar", "icon": "scholar" },
     "github": { "label": "GitHub", "icon": "github" },
     "homepage": { "label": "Project", "icon": "globe" },
-    "arxiv": { "label": "arXiv", "icon": "paper" },
     "doi": { "label": "Paper", "icon": "paper" },
+    "paper": { "label": "Paper", "icon": "paper" },
+    "arxiv": { "label": "arXiv", "icon": "paper" },
     "code": { "label": "Code", "icon": "code" },
     "dataset": { "label": "Dataset", "icon": "data" },
     "bibtex": { "label": "BibTeX", "icon": "quote" }

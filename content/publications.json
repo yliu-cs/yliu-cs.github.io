@@ -14,19 +14,22 @@
       "venue": "arXiv",
       "year": "2026",
       "links": {
-        "arxiv": "https://arxiv.org/pdf/2611.09672"
+        "homepage": "https://wang-qishen.github.io/odeaction-website/",
+        "arxiv": "https://arxiv.org/abs/2611.09672",
+        "code": "https://github.com/OpenHelix-Team/ODEAction",
+        "bibtex": "https://arxiv.org/bibtex/2611.09672"
       }
     },
     {
-      "title": "HuGe: Scaling Humanoid Generalist Vision-Language-Action Models with Egocentric Experience ",
+      "title": "HuGe: Scaling Humanoid Generalist Vision-Language-Action Models with Egocentric Experience",
       "authors": "**Yang Liu***, Jiacheng Liu*, Hengtao Li*, Yuheng Huang, Zijian Yang, Ji Dai, Maoxin Wang, Yi Gao, Qishen Wang, Baohua Yin, Peiyang Li, Shuanghao Bai, Mingyang Sun, Pengxiang Ding, Jianqin Yin, Lixin Yang, Donglin Wang",
       "venue": "arXiv",
       "year": "2026",
       "links": {
-        "homepage": "https://yliu-cs.github.io/HuGe",
+        "homepage": "https://yliu-cs.github.io/HuGe/",
         "arxiv": "https://arxiv.org/abs/2610.34186",
         "code": "https://github.com/yliu-cs/HuGe",
-        "bibtex": "https://dblp.org/rec/journals/corr/abs-2610-34186.html?view=bibtex"
+        "bibtex": "https://arxiv.org/bibtex/2610.34186"
       }
     },
     {
@@ -36,10 +39,11 @@
       "year": "2026",
       "note": "Oral",
       "links": {
-        "homepage": "https://yliu-cs.github.io/MMaDA-VLA",
+        "homepage": "https://yliu-cs.github.io/MMaDA-VLA/",
         "doi": "https://doi.org/10.1145/3767308.3836069",
+        "arxiv": "https://arxiv.org/abs/2603.25406",
         "code": "https://github.com/yliu-cs/MMaDA-VLA",
-        "bibtex": "https://dblp.org/rec/journals/corr/abs-2603-25406.html?view=bibtex"
+        "bibtex": "https://api.crossref.org/works/10.1145/3767308.3836069/transform/application/x-bibtex"
       }
     },
     {
@@ -48,10 +52,10 @@
       "venue": "arXiv",
       "year": "2026",
       "links": {
-        "homepage": "https://h-zhao1997.github.io/frappe",
+        "homepage": "https://h-zhao1997.github.io/frappe/",
         "arxiv": "https://arxiv.org/abs/2602.17259",
         "code": "https://github.com/OpenHelix-Team/frappe",
-        "bibtex": "https://dblp.org/rec/journals/corr/abs-2602-17259.html?view=bibtex"
+        "bibtex": "https://arxiv.org/bibtex/2602.17259"
       }
     },
     {
@@ -60,10 +64,11 @@
       "venue": "CVPR",
       "year": "2026",
       "links": {
-        "homepage": "https://hifvla.github.io",
+        "homepage": "https://hifvla.github.io/",
+        "doi": "https://doi.org/10.1109/CVPR54509.2026.01936",
         "arxiv": "https://arxiv.org/abs/2512.09928",
         "code": "https://github.com/OpenHelix-Team/HiF-VLA",
-        "bibtex": "https://dblp.org/rec/journals/corr/abs-2512-09928.html?view=bibtex"
+        "bibtex": "https://api.crossref.org/works/10.1109/CVPR54509.2026.01936/transform/application/x-bibtex"
       }
     },
     {
@@ -72,10 +77,11 @@
       "venue": "NeurIPS",
       "year": "2025",
       "links": {
-        "homepage": "https://yliu-cs.github.io/SSR",
+        "homepage": "https://yliu-cs.github.io/SSR/",
         "doi": "https://doi.org/10.52202/085713-4131",
+        "arxiv": "https://arxiv.org/abs/2505.12448",
         "code": "https://github.com/yliu-cs/SSR",
-        "bibtex": "https://dblp.org/rec/conf/nips/LiuMYDZSHW25.html?view=bibtex"
+        "bibtex": "https://api.crossref.org/works/10.52202/085713-4131/transform/application/x-bibtex"
       }
     },
     {
@@ -84,9 +90,10 @@
       "venue": "CoRL",
       "year": "2025",
       "links": {
-        "homepage": "https://long-vla.github.io",
+        "homepage": "https://long-vla.github.io/",
+        "paper": "https://proceedings.mlr.press/v305/fan25a.html",
         "arxiv": "https://arxiv.org/abs/2508.19958",
-        "bibtex": "https://dblp.org/rec/journals/corr/abs-2508-19958.html?view=bibtex"
+        "bibtex": "https://proceedings.mlr.press/v305/fan25a.html#bibtex"
       }
     },
     {
@@ -95,10 +102,10 @@
       "venue": "arXiv",
       "year": "2025",
       "links": {
-        "homepage": "https://openhelix-robot.github.io",
+        "homepage": "https://openhelix-robot.github.io/",
         "arxiv": "https://arxiv.org/abs/2505.03912",
-        "code": "https://github.com/OpenHelix-robot/OpenHelix",
-        "bibtex": "https://dblp.org/rec/journals/corr/abs-2505-03912.html?view=bibtex"
+        "code": "https://github.com/OpenHelix-Team/OpenHelix",
+        "bibtex": "https://arxiv.org/bibtex/2505.03912"
       }
     },
     {
@@ -108,11 +115,12 @@
       "year": "2024",
       "note": "Oral",
       "links": {
-        "homepage": "https://yliu-cs.github.io/PiTe",
-        "doi": "https://doi.org/10.1007/978-3-031-72652-1_10",
+        "homepage": "https://yliu-cs.github.io/PiTe/",
+        "paper": "https://www.ecva.net/papers/eccv_2024/papers_ECCV/html/744_ECCV_2024_paper.php",
+        "arxiv": "https://arxiv.org/abs/2409.07239",
         "code": "https://github.com/yliu-cs/PiTe",
-        "dataset": "https://yliu-cs.github.io/PiTe",
-        "bibtex": "https://dblp.org/rec/conf/eccv/LiuDHZZW24.html?view=bibtex"
+        "dataset": "https://yliu-cs.github.io/PiTe/#download",
+        "bibtex": "https://api.crossref.org/works/10.1007/978-3-031-72652-1_10/transform/application/x-bibtex"
       }
     },
     {
@@ -122,9 +130,10 @@
       "year": "2024",
       "links": {
         "doi": "https://doi.org/10.1145/3652583.3658094",
+        "arxiv": "https://arxiv.org/abs/2402.09055",
         "code": "https://github.com/yliu-cs/CVLA",
         "dataset": "https://pan.baidu.com/s/1HLwTlMDG8NnS3yMV3Y5AJA?pwd=3a9x",
-        "bibtex": "https://dblp.org/rec/conf/mir/LiuSZSLZ24.html?view=bibtex"
+        "bibtex": "https://api.crossref.org/works/10.1145/3652583.3658094/transform/application/x-bibtex"
       }
     },
     {
@@ -133,9 +142,9 @@
       "venue": "ECAI",
       "year": "2023",
       "links": {
-        "doi": "https://doi.org/10.3233/FAIA230438",
+        "paper": "https://journals.sagepub.com/doi/10.3233/FAIA230438",
         "code": "https://github.com/yliu-cs/CMHP",
-        "bibtex": "https://dblp.org/rec/conf/ecai/LiuPZSLZ23.html?view=bibtex"
+        "bibtex": "https://api.crossref.org/works/10.3233/FAIA230438/transform/application/x-bibtex"
       }
     }
   ]
